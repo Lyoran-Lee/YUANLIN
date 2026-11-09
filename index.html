@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>园丁后台 · 园林管理处内部维护系统</title>
+<meta name="description" content="园丁后台：把园林当成需要被维护的系统，而不是被观赏的风景。">
+<style>
+/* ============================================================
+   园丁后台 / GARDEN OPS
+   单文件开源版 · 纯 HTML / CSS / JS · 无框架 · 无后端
+   文件分区：① 变量与基础  ② 顶栏与 tab  ③ 公告条
+             ④ 左栏仪表     ⑤ 工单台     ⑥ 值班表 / 公告 / 概念
+             ⑦ 弹层 / 吐司 / 打印  ⑧ 值日簿(gate) ⑨ 季节粒子
+             ⑩ 今日研习 / AI  ⑪ 响应式
+   ============================================================ */
+
+/* ① 变量与基础 ------------------------------------------------ */
+:root{
+  --paper:#F0EEE8;        /* 米黄底（低饱和） */
+  --paper-2:#F8F6F2;      /* 卡片底 */
+  --paper-3:#EAE6DD;      /* 次级底 */
+  --ink:#1B1B18;          /* 墨黑 */
+  --ink-2:#4C4B44;
+  --ink-3:#807D71;
+  --line:#D9D3C4;
+  --line-2:#C7C0AE;
+  --blue:#2C5B96;         /* 工程蓝 */
+  --blue-soft:#E7EDF6;
+  --red:#A83325;          /* 朱砂 */
+  --red-soft:#F5E8E4;
+  --moss:#5A6B4B;         /* 苔绿 */
+  --moss-soft:#EAEEE3;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono","Courier New",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif;
+  --serif:"Songti SC","SimSun","Noto Serif CJK SC",serif;
+  --fangsong:"FangSong","仿宋","FangSong_GB2312","STFangsong","华文仿宋","Noto Serif CJK SC",serif;
+  --kai:"KaiTi","STKaiti","楷体","Noto Serif SC","SimSun",serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.65;
+  background-color:var(--paper);
+  background-image:
+    linear-gradient(rgba(44,91,150,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(44,91,150,.035) 1px,transparent 1px);
+  background-size:32px 32px,32px 32px;
+}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+::selection{background:var(--blue);color:#fff}
+.mono{font-family:var(--mono)}
+.micro{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+#app{max-width:1480px;margin:0 auto;padding:0 26px 40px}
+
+/* 通用卡片 */
+.card{background:var(--paper-2);border:1px solid var(--line);border-radius:3px}
+.card+.card{margin-top:14px}
+.card-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.card-hd h3{margin:0;font-size:13px;font-weight:700;letter-spacing:.04em}
+.card-bd{padding:14px}
+
+/* 标签 */
+.tag{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border:1px solid var(--line-2);border-radius:2px;font-size:11px;line-height:1.6;white-space:nowrap;color:var(--ink-2);background:var(--paper-2)}
+.tag--blue{border-color:#B7C9E2;background:var(--blue-soft);color:var(--blue)}
+.tag--moss{border-color:#C6D0BA;background:var(--moss-soft);color:var(--moss)}
+.tag--red{border-color:#DFC0B9;background:var(--red-soft);color:var(--red)}
+.tag--solid{background:var(--blue);border-color:var(--blue);color:#fff}
+.tag--urgent{color:var(--red);border-color:#DFC0B9;background:var(--red-soft)}
+.tag--plain{color:var(--ink-3)}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 12px;border:1px solid var(--line-2);border-radius:2px;background:var(--paper-2);color:var(--ink);font-size:12px;line-height:1.5;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.btn:hover{background:var(--paper-3);border-color:var(--ink-3)}
+.btn--primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn--primary:hover{background:#000;border-color:#000;color:#fff}
+.btn--blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn--blue:hover{background:#234C80;border-color:#234C80;color:#fff}
+.btn--sm{padding:4px 9px;font-size:11px}
+.btn--ghost{border-color:transparent;background:transparent;color:var(--ink-3);text-decoration:underline;text-underline-offset:3px}
+.btn--ghost:hover{background:transparent;color:var(--red);border-color:transparent}
+.iconbtn{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ink);border-radius:2px;background:var(--ink);color:#fff;font-size:15px;line-height:1}
+.iconbtn:hover{background:#000;color:#fff}
+.iconbtn--outline{background:transparent;color:var(--ink)}
+.iconbtn--outline:hover{background:var(--ink);color:#fff}
+.head-signout{margin-left:4px;padding:4px 11px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:2px;font-size:12px;font-family:var(--kai);letter-spacing:.12em;line-height:1;white-space:nowrap}
+.head-signout:hover{background:var(--ink);color:#fff}
+
+/* 朱砂印章式状态徽章 */
+.seal{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  min-width:62px;padding:6px 8px 5px;font-family:var(--serif);font-weight:700;font-size:13px;
+  letter-spacing:.16em;text-indent:.16em;line-height:1.1;
+  border:2px solid var(--red);color:var(--red);border-radius:2px;
+  box-shadow:inset 0 0 0 2px var(--paper-2),inset 0 0 0 3px rgba(168,51,37,.42);
+  transform:rotate(-5deg);opacity:.94;white-space:nowrap;
+}
+.seal--pending{color:var(--red);border-color:var(--red)}
+.seal--doing{color:var(--blue);border-color:var(--blue);box-shadow:inset 0 0 0 2px var(--paper-2),inset 0 0 0 3px rgba(44,91,150,.4);transform:rotate(-2deg)}
+.seal--done{color:var(--red);border-color:var(--red);opacity:.5;transform:rotate(4deg)}
+.seal--done::after{content:"";position:absolute;left:-6px;right:-6px;top:48%;height:1.5px;background:var(--red);opacity:.65;transform:rotate(-6deg)}
+/* 结案落章动画：章从高处落下盖定，带一次微震 */
+@keyframes stampIn{
+  0%{transform:scale(2.1) rotate(14deg);opacity:0}
+  55%{transform:scale(.94) rotate(3deg);opacity:.85}
+  75%{transform:scale(1.05) rotate(5deg)}
+  100%{transform:scale(1) rotate(4deg);opacity:.5}
+}
+.seal.stamp-fx{animation:stampIn .55s cubic-bezier(.2,.9,.3,1.2) both}
+
+/* ② 顶栏与 tab ------------------------------------------------ */
+.site-head{position:sticky;top:0;z-index:30;background:rgba(240,238,232,.97);backdrop-filter:blur(8px);border-bottom:1px solid var(--line-2);margin:0 -26px;padding:0 26px}
+.topbar{display:flex;align-items:center;gap:16px;min-height:62px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;align-items:center;gap:11px;margin-right:auto;min-width:0}
+.brand-mark{width:36px;height:36px;flex:none;display:grid;place-items:center;background:var(--red);color:#F6EFE3;font-family:var(--fangsong);font-size:20px;border-radius:2px;box-shadow:inset 0 0 0 1.5px rgba(246,239,227,.55),inset 0 0 0 3px var(--red)}
+.brand-zh{font-family:var(--fangsong);font-size:21px;font-weight:400;letter-spacing:.22em;white-space:nowrap;color:var(--ink)}
+.brand-en{font-family:var(--fangsong);font-size:11px;letter-spacing:.34em;color:var(--ink-3);white-space:nowrap}
+.brand .v{font-family:var(--mono);font-size:10px;color:var(--blue);border:1px solid #B7C9E2;background:var(--blue-soft);padding:1px 6px;border-radius:2px;white-space:nowrap}
+.head-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.head-cell{display:flex;flex-direction:column;line-height:1.25;padding-left:12px;border-left:1px solid var(--line)}
+.head-cell b{font-size:13px;font-weight:700}
+.head-cell small{font-family:var(--fangsong);font-size:10px;letter-spacing:.22em;color:var(--ink-3)}
+.head-score b{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--red);line-height:1}
+
+.tabbar{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--line)}
+.tabbar::-webkit-scrollbar{display:none}
+.tab{position:relative;flex:none;padding:11px 22px 10px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--ink-2);font-family:var(--fangsong);font-size:14.5px;font-weight:400;letter-spacing:.14em;white-space:nowrap}
+.tab+.tab{border-left:1px solid var(--line)}
+.tab:hover{color:var(--ink);background:rgba(168,51,37,.045)}
+.tab.is-on{color:var(--red);border-bottom-color:var(--red);background:rgba(168,51,37,.04)}
+.tab .n{font-family:var(--mono);font-size:10px;color:var(--ink-3);margin-left:7px;vertical-align:2px}
+.tab.is-on .n{color:var(--red)}
+
+/* ③ 公告条 ---------------------------------------------------- */
+.notice-strip{display:flex;align-items:center;gap:12px;margin:16px 0 18px;padding:9px 12px;background:var(--blue-soft);border:1px solid #C4D3E8;border-left:3px solid var(--blue);border-radius:2px;min-height:42px}
+.notice-strip .txt{flex:1;min-width:0;font-size:12.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notice-strip .txt b{color:var(--blue);font-family:var(--mono);font-size:11px;margin-right:8px}
+.notice-nav{display:flex;gap:4px;flex:none}
+.notice-nav button{width:24px;height:24px;border:1px solid #B7C9E2;background:var(--paper-2);color:var(--blue);border-radius:2px;font-size:12px;line-height:1}
+.notice-nav button:hover{background:var(--blue);color:#fff}
+.notice-idx{font-family:var(--mono);font-size:10px;color:var(--ink-3);flex:none}
+
+/* ④ 布局 + 左栏仪表 ------------------------------------------ */
+.layout{display:grid;grid-template-columns:286px minmax(0,1fr);gap:18px;align-items:start}
+.rail{min-width:0}
+.maincol{min-width:0}
+.sec-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line-2)}
+.sec-hd h2{margin:0;font-size:21px;font-weight:800;letter-spacing:.08em}
+.sec-hd p{margin:2px 0 0;font-size:12px;color:var(--ink-3)}
+.sec-hd .side{font-family:var(--mono);font-size:10px;color:var(--ink-3);letter-spacing:.08em}
+
+.score-num{display:flex;align-items:baseline;gap:6px}
+.score-num strong{font-family:var(--mono);font-size:46px;line-height:1;letter-spacing:-.04em;color:var(--ink)}
+.score-num span{font-size:12px;color:var(--ink-3)}
+.gauge{position:relative;display:flex;gap:2px;margin:14px 0 6px;height:12px}
+.gauge i{flex:1;background:var(--paper-3);border:1px solid var(--line)}
+.gauge i.on{background:var(--ink);border-color:var(--ink)}
+.gauge .mark{position:absolute;left:90%;top:-6px;width:2px;height:24px;background:var(--red)}
+.gauge-lbl{position:relative;display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--ink-3);letter-spacing:.08em}
+.gauge-lbl .line{position:absolute;left:90%;transform:translateX(-100%);color:var(--red);white-space:nowrap}
+.gauge-note{position:relative;margin-top:12px;padding:8px 10px;background:var(--red-soft);border-left:2px solid var(--red);font-size:12px;color:var(--ink-2)}
+.gauge-note b{color:var(--red)}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+.stat-grid .st{background:var(--paper-2);padding:10px 12px}
+.stat-grid .st b{display:block;font-family:var(--mono);font-size:23px;line-height:1.15;color:var(--ink)}
+.stat-grid .st small{font-size:11px;color:var(--ink-3)}
+.stat-grid .st.is-red b{color:var(--red)}
+.stat-grid .st.is-blue b{color:var(--blue)}
+.stat-grid .st.is-moss b{color:var(--moss)}
+.zone-row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.zone-row:last-child{border-bottom:0}
+.zone-row .nm{font-size:12px;color:var(--ink-2)}
+.zone-row .ct{font-family:var(--mono);font-size:10px;color:var(--ink-3)}
+.zbar{grid-column:1/-1;height:3px;background:var(--paper-3)}
+.zbar i{display:block;height:100%;background:var(--moss)}
+.log-list{list-style:none;margin:0;padding:0}
+.log-list li{display:grid;grid-template-columns:40px 1fr;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:11.5px;line-height:1.5;color:var(--ink-2)}
+.log-list li:last-child{border-bottom:0}
+.log-list time{font-family:var(--mono);font-size:10px;color:var(--ink-3);padding-top:2px}
+
+/* ⑤ 工单台 ---------------------------------------------------- */
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;background:var(--paper-2);border:1px solid var(--line);border-radius:3px}
+.segment{display:flex;border:1px solid var(--line-2);border-radius:2px;overflow:hidden}
+.segment button{padding:5px 11px;border:0;border-right:1px solid var(--line-2);background:var(--paper-2);font-size:12px;color:var(--ink-2);white-space:nowrap}
+.segment button:last-child{border-right:0}
+.segment button:hover{background:var(--paper-3)}
+.segment button.is-on{background:var(--ink);color:#fff}
+.filters .sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+.filters input[type=search],.filters select{border:1px solid var(--line-2);background:#fff;border-radius:2px;padding:5px 9px;font-size:12px;height:30px}
+.filters input[type=search]{width:200px}
+.filters .spacer{flex:1}
+
+.order{display:grid;grid-template-columns:118px minmax(0,1fr) 92px;gap:14px;padding:14px;margin-bottom:10px;background:var(--paper-2);border:1px solid var(--line);border-left:3px solid var(--line-2);border-radius:3px;transition:border-color .15s}
+.order:hover{border-color:var(--line-2)}
+.order.s-pending{border-left-color:var(--red)}
+.order.s-doing{border-left-color:var(--blue)}
+.order.s-done{border-left-color:var(--moss);opacity:.82}
+.thumb{position:relative;width:118px;height:118px;overflow:hidden;border:1px solid var(--line-2);background:var(--paper-3);border-radius:2px;cursor:pointer}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover;filter:saturate(.78) contrast(.96)}
+.thumb .thumb-tag{position:absolute;left:0;bottom:0;background:rgba(27,27,24,.86);color:#fff;font-family:var(--mono);font-size:9px;letter-spacing:.06em;padding:2px 6px}
+.thumb .survey{display:block;width:100%;height:100%}
+.thumb.is-fallback{border-style:dashed}
+.o-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+.o-id{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--blue);font-weight:700}
+.o-title{margin:0 0 7px;font-size:15.5px;font-weight:700;line-height:1.45;letter-spacing:.01em}
+.o-meta{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);letter-spacing:.02em;margin-bottom:7px}
+.o-desc{font-size:12.5px;color:var(--ink-2);line-height:1.7;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.o-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.o-side{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:10px}
+.o-side .wt{font-family:var(--mono);font-size:10px;color:var(--ink-3);text-align:right;line-height:1.4}
+.detail{margin-top:12px;padding:12px 13px;background:var(--paper);border:1px dashed var(--line-2);border-radius:2px}
+.detail dl{margin:0;display:grid;grid-template-columns:76px 1fr;gap:6px 12px;font-size:12.5px;line-height:1.7}
+.detail dt{color:var(--ink-3);font-size:11.5px}
+.detail dd{margin:0;color:var(--ink-2)}
+.detail .advice{color:var(--ink);font-weight:600}
+.empty{padding:52px 20px;text-align:center;background:var(--paper-2);border:1px dashed var(--line-2);border-radius:3px;color:var(--ink-3);font-size:13px}
+.empty b{display:block;font-family:var(--serif);font-size:20px;color:var(--ink-2);margin-bottom:6px}
+.handover{margin-top:14px;padding:16px;background:var(--moss-soft);border:1px solid #C6D0BA;border-left:3px solid var(--moss);border-radius:2px}
+.handover h3{margin:0 0 6px;font-size:15px;color:var(--moss)}
+.handover p{margin:0 0 12px;font-size:12.5px;color:var(--ink-2)}
+
+/* ⑥ 值班表 / 系统公告 / 概念说明 ------------------------------ */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);background:var(--paper-2);border-radius:3px}
+table.grid{width:100%;border-collapse:collapse;min-width:620px;font-size:12.5px}
+table.grid th,table.grid td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+table.grid th{background:var(--paper-3);font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--ink-2)}
+table.grid tbody tr:last-child td{border-bottom:0}
+table.grid tbody tr:hover{background:rgba(44,91,150,.04)}
+table.grid td.mono{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+table.grid tr.is-current{background:var(--blue-soft)}
+table.grid tr.is-current td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.rule-list{margin:0;padding-left:18px;font-size:12.5px;color:var(--ink-2);line-height:1.9}
+.rule-list li::marker{color:var(--blue);font-family:var(--mono)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.notice-item{padding:15px 16px;margin-bottom:10px;background:var(--paper-2);border:1px solid var(--line);border-left:3px solid var(--line-2);border-radius:3px}
+.notice-item.lv-important{border-left-color:var(--red)}
+.notice-item.lv-repeat{border-left-color:var(--blue)}
+.notice-item .nh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+.notice-item .nid{font-family:var(--mono);font-size:10.5px;color:var(--blue)}
+.notice-item h4{margin:0 0 6px;font-size:14.5px;font-weight:700}
+.notice-item p{margin:0 0 8px;font-size:12.5px;color:var(--ink-2);line-height:1.8}
+.notice-item .nf{font-family:var(--mono);font-size:10px;color:var(--ink-3);letter-spacing:.04em}
+
+.concept-lead{padding:22px 24px;margin-bottom:16px;background:var(--ink);color:#fff;border-radius:3px;position:relative;overflow:hidden}
+.concept-lead .micro{color:#9AA0A8}
+.concept-lead h3{margin:8px 0 8px;font-size:25px;line-height:1.45;font-weight:800;letter-spacing:.03em}
+.concept-lead p{margin:0;font-size:13px;color:#D6D6D0;max-width:720px;line-height:1.8}
+.concept-lead .lead-seal{position:absolute;right:24px;top:22px;border:2px solid #C2564A;color:#D97165;font-family:var(--serif);font-size:13px;letter-spacing:.18em;padding:9px 11px;transform:rotate(-7deg);box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 3px #8E3A31;opacity:.9}
+.concept-block{padding:16px 18px}
+.concept-block h4{margin:0 0 10px;font-size:14px;font-weight:700;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.concept-block ul{margin:0;padding-left:17px;font-size:12.5px;color:var(--ink-2);line-height:1.85}
+.concept-block ul li{margin-bottom:5px}
+.concept-block ul li b{color:var(--ink)}
+.concept-block p{font-size:12.5px;color:var(--ink-2);line-height:1.8;margin:0 0 8px}
+.swatches{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.sw{display:flex;align-items:center;gap:9px;border:1px solid var(--line);padding:7px;background:var(--paper);border-radius:2px}
+.sw i{width:30px;height:30px;flex:none;border:1px solid rgba(0,0,0,.12);border-radius:2px}
+.sw div{min-width:0}
+.sw b{display:block;font-size:11.5px;font-weight:700}
+.sw small{display:block;font-family:var(--mono);font-size:9.5px;color:var(--ink-3)}
+.step{display:flex;gap:11px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:12.5px;color:var(--ink-2)}
+.step:last-child{border-bottom:0}
+.step em{flex:none;width:22px;height:22px;display:grid;place-items:center;background:var(--ink);color:#fff;font-family:var(--mono);font-size:11px;font-style:normal;border-radius:2px}
+.site-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:28px;padding-top:12px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10px;color:var(--ink-3);letter-spacing:.05em}
+
+/* ⑦ 弹层 / 吐司 / 打印 ---------------------------------------- */
+#modal-root:empty{display:none}
+.modal-mask{position:fixed;inset:0;z-index:80;background:rgba(27,27,24,.5);display:grid;place-items:center;padding:20px}
+.modal{width:min(420px,100%);background:var(--paper-2);border:1px solid var(--ink);border-radius:3px;box-shadow:8px 8px 0 rgba(27,27,24,.12)}
+.modal--wide{width:min(480px,100%)}
+.modal .mh{padding:14px 18px;border-bottom:1px solid var(--line);font-size:15px;font-weight:700}
+.modal .mb{padding:18px;font-size:13px;color:var(--ink-2);line-height:1.8}
+.modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:var(--paper)}
+.frow{margin-bottom:12px}
+.frow label{display:block;font-size:11px;letter-spacing:.14em;color:var(--ink-3);margin-bottom:5px}
+.frow input,.frow select{width:100%;border:1px solid var(--line-2);background:#fff;border-radius:2px;padding:7px 10px;font-size:13px}
+.frow input:focus,.frow select:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px var(--blue-soft)}
+.frow .fnote{font-size:11px;color:var(--ink-3);margin-top:4px;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:26px;z-index:90;transform:translate(-50%,14px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:9px 16px;border-radius:2px;font-size:12.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);transition:opacity .2s,transform .2s;max-width:min(90vw,520px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#print-sheet{display:none}
+
+/* ⑧ 值日簿（登录层 gate）-------------------------------------- */
+#gate{position:fixed;inset:0;z-index:60;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:26px 18px;overflow:auto}
+#gate:empty,#gate.gate-off{display:none}
+.gate-page{width:min(920px,100%);display:grid;grid-template-columns:380px minmax(0,1fr);background:var(--paper-2);border:1px solid var(--line-2);box-shadow:10px 10px 0 rgba(27,27,24,.08);font-family:var(--kai)}
+.gate-visual{position:relative;overflow:hidden;border-right:1px solid var(--line-2);min-height:540px;background:var(--paper-3)}
+.gate-visual img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gate-visual .season{position:absolute;top:14px;left:14px;padding:3px 10px;border:1px solid var(--line-2);border-radius:2px;background:rgba(251,249,243,.92);color:var(--ink-2);font-size:12px;letter-spacing:.2em}
+.gate-visual .motto{position:absolute;top:16px;right:16px;writing-mode:vertical-rl;letter-spacing:.35em;font-size:17px;color:var(--ink);background:rgba(251,249,243,.88);padding:14px 7px;border:1px solid var(--line-2);line-height:1.9}
+.gate-visual .cap{position:absolute;left:0;right:0;bottom:0;padding:8px 14px;font-family:var(--mono);font-size:10px;color:var(--ink-2);letter-spacing:.12em;background:rgba(251,249,243,.92);border-top:1px solid var(--line)}
+.gate-panel{padding:30px 34px 22px;background:var(--paper-2);display:flex;flex-direction:column;gap:18px}
+.gate-brand{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.gate-brand h1{font-size:29px;font-weight:700;letter-spacing:.14em;line-height:1.2;margin:0}
+.gate-brand .en{font-family:var(--mono);font-size:10px;color:var(--ink-3);letter-spacing:.18em;margin-top:6px}
+.gate-seal{flex:none;width:54px;height:54px;display:flex;align-items:center;justify-content:center;border:2px solid var(--red);border-radius:3px;color:var(--red);font-size:25px;font-weight:700;transform:rotate(4deg);box-shadow:inset 0 0 0 2px var(--paper-2),inset 0 0 0 3px rgba(168,51,37,.42);background:var(--red-soft)}
+.gate-meta{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line-2);background:rgba(251,249,243,.9)}
+.gate-meta div{padding:9px 12px;border-right:1px solid var(--line)}
+.gate-meta div:last-child{border-right:0}
+.gate-meta small{display:block;font-family:var(--mono);font-size:9px;color:var(--ink-3);letter-spacing:.12em}
+.gate-meta b{font-size:13.5px;font-weight:400;letter-spacing:.05em}
+.gate-notices h2{font-size:14px;letter-spacing:.3em;color:var(--moss);margin:0 0 8px}
+.gate-notices h2::before{content:'〔'} .gate-notices h2::after{content:'〕'}
+.gate-notices ul{list-style:none;display:flex;flex-direction:column;gap:6px;margin:0;padding:0}
+.gate-notices li{position:relative;padding:7px 12px 7px 50px;font-size:13px;line-height:1.75;color:var(--ink-2);background:rgba(244,241,233,.75);border:1px solid var(--line)}
+.gate-notices li::before{content:attr(data-no);position:absolute;left:10px;top:8px;font-family:var(--mono);font-size:10px;color:var(--red)}
+.gate-notices li em{font-style:normal;color:var(--red)}
+.gate-duty label{display:block;font-size:13px;letter-spacing:.2em;margin-bottom:8px}
+.gate-duty label b{color:var(--red)}
+.gate-row{display:flex;gap:8px}
+.gate-row input{flex:1;min-width:0;padding:10px 12px;font-family:var(--mono);font-size:15px;letter-spacing:.1em;border:1px solid var(--line-2);background:var(--paper-2);color:var(--ink);border-radius:2px;outline:none}
+.gate-row input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.gate-btn{padding:10px 14px;font-family:var(--kai);font-size:13px;letter-spacing:.1em;border:1px solid var(--line-2);background:var(--paper-2);color:var(--ink-2);border-radius:2px;white-space:nowrap}
+.gate-btn:hover{background:var(--paper-3);border-color:var(--ink-3)}
+.gate-start{width:100%;margin-top:10px;padding:13px;font-size:17px;letter-spacing:.5em;text-indent:.5em;background:var(--red);border-color:var(--red);color:#FBF9F3}
+.gate-start:hover{background:#8F2A1F;border-color:#8F2A1F}
+.gate-hint{margin-top:8px;font-size:12px;color:var(--ink-3);line-height:1.7}
+.gate-foot{display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px dashed var(--line-2);font-family:var(--mono);font-size:10px;color:var(--ink-3);letter-spacing:.1em}
+
+/* ⑧b 园林问签（中式三牌阵）+ 结案明信片 ----------------------- */
+.gdiv{display:flex;flex-direction:column;gap:16px}
+.gdiv-q{display:flex;align-items:center;gap:10px;font-family:var(--kai);font-size:14px;color:var(--ink-2)}
+.gdiv-q input{flex:1;min-width:0;padding:8px 12px;border:1px solid var(--line-2);border-radius:2px;background:var(--paper-2);font-family:var(--kai)}
+.gdiv-q input:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px var(--blue-soft)}
+.gdiv-grid{display:flex;justify-content:center;gap:16px;padding:6px 0 2px;flex-wrap:wrap}
+.gslot{display:flex;flex-direction:column;align-items:center;gap:9px}
+.gslot .pos{font-size:12px;letter-spacing:.3em;text-indent:.3em;color:var(--ink-3);font-family:var(--kai)}
+.gcard{width:106px;height:152px;perspective:700px;background:none;border:none;padding:0}
+.gcard:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.gcard-in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.25,.7,.3,1)}
+.gcard.is-up .gcard-in{transform:rotateY(180deg)}
+.gcard:not(.is-up):hover .gcard-in{transform:rotateY(14deg)}
+.gface{position:absolute;inset:0;border-radius:4px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+.gface--back{background:#FBFAF4;border:1px solid var(--line-2);box-shadow:0 3px 10px rgba(27,27,24,.08);color:var(--ink-2);font-size:21px}
+.gface--front{background:var(--paper-2);border:1px solid var(--ink);transform:rotateY(180deg);padding:10px 8px;text-align:center;box-shadow:0 3px 10px rgba(27,27,24,.1)}
+.gface--front b{font-family:var(--kai);font-size:18px;font-weight:400;letter-spacing:.08em}
+.gface--front small{color:var(--ink-3);font-size:11px;letter-spacing:.2em}
+.grev{border:1px solid var(--line-2);border-radius:999px;padding:1px 11px;font-size:11px;color:var(--ink-2);background:var(--paper-3)}
+.grev.is-rev{color:var(--red);border-color:rgba(168,51,37,.4);background:var(--red-soft)}
+.gdiv-hint{text-align:center;font-size:12px;color:var(--ink-3);font-family:var(--kai)}
+.gdiv-reading{background:var(--paper-2);border:1px solid var(--line-2);border-left:3px solid var(--red);border-radius:2px;padding:14px 18px;font-family:var(--kai);font-size:14px;line-height:2;white-space:pre-wrap;color:var(--ink)}
+.gdiv-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.postcard-view{display:block;max-width:100%;margin:0 auto;border:1px solid var(--line);border-radius:2px;box-shadow:0 4px 16px rgba(27,27,24,.12)}
+
+/* ⑨ 季节粒子（落叶 / 落雪 / 落英 / 流萤，可点击拾起）----------- */
+#fx{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.fx-i{position:absolute;top:-26px;pointer-events:auto;background:none;border:0;padding:0;animation:falling linear infinite;cursor:pointer}
+.fx-i:active{transform:scale(1.4)}
+@keyframes falling{0%{transform:translateY(-6vh) rotate(0deg)}100%{transform:translateY(108vh) rotate(340deg)}}
+.fx-snow{width:var(--s);height:var(--s);border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 5px rgba(255,255,255,.65)}
+.fx-leaf{width:calc(var(--s)*1.7);height:calc(var(--s)*.9);border-radius:62% 38% 55% 45%;background:#B98A3E;opacity:.82}
+.fx-petal{width:calc(var(--s)*1.3);height:calc(var(--s)*.8);border-radius:70% 30% 60% 40%;background:#D98E9C;opacity:.85}
+.fx-firefly{width:calc(var(--s)*.6);height:calc(var(--s)*.6);border-radius:50%;background:#F4E8A0;box-shadow:0 0 8px 3px rgba(233,220,130,.5);opacity:.9}
+
+/* ⑩ 今日研习 / AI -------------------------------------------- */
+.qian{position:relative;padding:20px 22px 16px;background:var(--paper-2);border:1px solid var(--line-2);border-radius:3px;font-family:var(--kai)}
+.qian .q-cat{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--blue)}
+.qian h4{margin:7px 0 8px;font-size:21px;font-weight:700;letter-spacing:.12em}
+.qian p{margin:0;font-size:13.5px;line-height:1.9;color:var(--ink-2)}
+.qian .q-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.qian .q-seal{position:absolute;right:16px;top:14px;width:34px;height:34px;display:grid;place-items:center;border:2px solid var(--red);color:var(--red);font-size:15px;transform:rotate(6deg);border-radius:2px;opacity:.75;box-shadow:inset 0 0 0 2px rgba(251,249,243,.9),inset 0 0 0 3px rgba(168,51,37,.35)}
+.task-item{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:9px 4px;border-bottom:1px dashed var(--line);align-items:start}
+.task-item:last-child{border-bottom:0}
+.task-item input[type=checkbox]{width:16px;height:16px;margin:2px 0 0;accent-color:var(--red)}
+.task-item.done .t-title{text-decoration:line-through;color:var(--ink-3)}
+.task-item .t-title{font-size:13px;font-weight:600;line-height:1.55}
+.task-item .t-note{font-size:12px;color:var(--ink-3);line-height:1.65;margin-top:2px}
+.task-item .t-cat{margin-left:7px;vertical-align:1px}
+.tprog{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.tprog .bar{flex:1;height:6px;background:var(--paper-3);border:1px solid var(--line);position:relative}
+.tprog .bar i{position:absolute;inset:0;right:auto;background:var(--moss);transition:width .3s}
+.jil-list{list-style:none;margin:8px 0 0;padding:0}
+.jil-list li{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px dashed var(--line);font-size:12.5px;color:var(--ink-2);line-height:1.6}
+.jil-list li:last-child{border-bottom:0}
+.jil-list li .rm{margin-left:auto;border:0;background:none;color:var(--ink-3);font-size:11px;text-decoration:underline;text-underline-offset:3px}
+.jil-list li .rm:hover{color:var(--red)}
+.ai-badge{font-family:var(--mono);font-size:10px;letter-spacing:.08em;padding:2px 7px;border-radius:2px;border:1px solid var(--line-2);color:var(--ink-3)}
+.ai-badge.on{color:var(--moss);border-color:#C6D0BA;background:var(--moss-soft)}
+
+/* ⑪ 响应式 ---------------------------------------------------- */
+@media (max-width:1080px){
+  .layout{grid-template-columns:1fr}
+  .rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .rail .card+.card{margin-top:0}
+  .rail .card:first-child{grid-column:1/-1}
+  .two-col{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  #gate{padding:0}
+  .gate-page{grid-template-columns:1fr;box-shadow:none;border:0;min-height:100vh}
+  .gate-visual{min-height:200px;border-right:0;border-bottom:1px solid var(--line-2)}
+  .gate-visual .motto{font-size:14px;padding:10px 5px}
+  .gate-panel{padding:22px 18px 18px}
+  .gate-brand h1{font-size:23px}
+  .gate-meta{grid-template-columns:repeat(2,1fr)}
+  .gate-meta div:nth-child(2n){border-right:0}
+  .gate-meta div:nth-child(-n+2){border-bottom:1px solid var(--line)}
+}
+@media (max-width:700px){
+  #app{padding:0 14px 28px}
+  .site-head{margin:0 -14px;padding:0 14px}
+  .topbar{gap:10px;min-height:56px}
+  .brand-en,.brand .v{display:none}
+  .brand-zh{font-size:16px}
+  .head-cell{padding-left:9px}
+  .head-cell small{display:none}
+  .head-score b{font-size:17px}
+  .tab{padding:9px 14px 8px;font-size:13.5px;letter-spacing:.1em}
+  .notice-strip{gap:8px}
+  /* 手机端把仪表拆开插到工单台前后：先看体面值，再办工单，最后看台账与日志 */
+  .layout{display:flex;flex-direction:column;gap:0;align-items:stretch}
+  .rail{display:contents}
+  .maincol{order:2}
+  .rail .card{width:100%}
+  .rail .card:nth-child(1),.rail .card:nth-child(2){order:1;margin-bottom:14px}
+  .rail .card:nth-child(3),.rail .card:nth-child(4){order:3;margin-top:14px}
+  .order{grid-template-columns:78px minmax(0,1fr);gap:11px;padding:11px}
+  .thumb{width:78px;height:78px}
+  .o-side{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;border-top:1px dashed var(--line);padding-top:9px}
+  .o-title{font-size:14.5px}
+  .filters input[type=search]{width:100%}
+  .filters .spacer{display:none}
+  .concept-lead{padding:18px}
+  .concept-lead h3{font-size:20px}
+  .concept-lead .lead-seal{display:none}
+  .swatches{grid-template-columns:1fr}
+  #fx{display:none}
+}
+@media print{
+  body{background:#fff}
+  #app,#modal-root,#toast,#fx,#gate{display:none !important}
+  #print-sheet{display:block !important;padding:24px;font-family:var(--sans);color:#000}
+  #print-sheet h1{font-size:22px;letter-spacing:.1em;border-bottom:2px solid #000;padding-bottom:8px}
+  #print-sheet table{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px}
+  #print-sheet th,#print-sheet td{border:1px solid #999;padding:6px 8px;text-align:left}
+  #print-sheet p{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){#fx{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
+</style>
+</head>
+<body>
+
+<!-- 季节粒子层（落叶 / 落雪 / 落英 / 流萤） -->
+<div id="fx" aria-hidden="true"></div>
+
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="print-sheet"></div>
+
+<!-- 值日簿（登录层）：未登记时全屏显示，登记后隐藏 -->
+<div id="gate">
+  <div class="gate-page">
+    <aside class="gate-visual" aria-label="园林四季影像">
+      <img id="seasonImg" src="images/bg-winter.jpg" alt="园林局部影像">
+      <span class="season" id="seasonTag">冬 · 踏雪</span>
+      <span class="motto">今日事，今日毕；<br>明日叶，明日扫。</span>
+      <span class="cap" id="seasonCap">GARDEN SEASONAL RECORD</span>
+    </aside>
+    <main class="gate-panel">
+      <header class="gate-brand">
+        <div>
+          <h1>园丁后台</h1>
+          <div class="en">GARDEN OPS · DUTY REGISTRATION / 值班登记簿</div>
+        </div>
+        <span class="gate-seal" aria-hidden="true">值</span>
+      </header>
+      <div class="gate-meta">
+        <div><small>DATE / 值班日期</small><b id="mDate">—</b></div>
+        <div><small>WEATHER / 天气</small><b id="mWeather">—</b></div>
+        <div><small>HUMIDITY / 湿度</small><b id="mHumidity">—</b></div>
+        <div><small>WIND / 风力</small><b id="mWind">—</b></div>
+      </div>
+      <section class="gate-notices">
+        <h2>今日公告</h2>
+        <ul>
+          <li data-no="公告01">今日提醒：<em>落叶属于自然循环</em>，请勿过度清理。扫净率高过九成者，扣当月苔藓养护分。</li>
+          <li data-no="公告02">锦鲤投喂定额已由膳食科核定。超量投喂视为<em>贿赂水中人员</em>，记入值班档案。</li>
+          <li data-no="公告03">游客于漏窗前久驻拍影，属正当游览行为。<em>不得为取景驱赶游客</em>，透景率问题一律走工单。</li>
+        </ul>
+      </section>
+      <section class="gate-duty">
+        <label for="gardenerId">园丁编号 <b>＊</b>（无编号者可随机派号，处里认章不认人）</label>
+        <div class="gate-row">
+          <input id="gardenerId" type="text" maxlength="16" placeholder="如：YD-1024" autocomplete="off">
+          <button class="gate-btn" type="button" data-act="gate-roll">随机派号</button>
+        </div>
+        <button class="gate-btn gate-start" type="button" data-act="gate-start">开 始 今 日 值 班</button>
+        <p class="gate-hint">登记后进入工单台并开始打卡计时。档案仅存于本机浏览器。</p>
+      </section>
+      <footer class="gate-foot">
+        <span>园林管理处 · 内部维护系统 v2.0</span>
+        <span>纯前端开源演示 / GITHUB EDITION</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   园丁后台 · 数据层 / 状态层 / 视图层
+   全部逻辑内联，无依赖；进度写入 localStorage，含内存兜底。
+   ============================================================ */
+
+/* ---------- 现场影像（Wikimedia Commons 公开缩略图） ---------- */
+/* 仅作演示的取证缩略图；加载失败自动降级为内联 SVG 勘查图 */
+const P = {
+  wood:    'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Carved_wooden_door_panels_with_lattice_window%2C_Lan_Su_Chinese_Garden.jpg/960px-Carved_wooden_door_panels_with_lattice_window%2C_Lan_Su_Chinese_Garden.jpg',
+  pond:    'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Pavilion_and_moon_gate_reflecting_in_pond_in_Chinese_Scholars%27_Garden.jpg/960px-Pavilion_and_moon_gate_reflecting_in_pond_in_Chinese_Scholars%27_Garden.jpg',
+  lattice: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Chinese_lattice_window_in_Dunedin_Chinese_Garden.jpg/960px-Chinese_lattice_window_in_Dunedin_Chinese_Garden.jpg',
+  rock:    'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Lingering_Garden_-_%E6%B9%96%E7%9F%B3%E5%86%A0%E4%BA%91%E5%B3%B0_20220904.jpg/960px-Lingering_Garden_-_%E6%B9%96%E7%9F%B3%E5%86%A0%E4%BA%91%E5%B3%B0_20220904.jpg',
+  gate:    'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Bonsai_tree_beside_a_moon_gate_in_a_white_wall%2C_Lan_Su_Chinese_Garden.jpg/960px-Bonsai_tree_beside_a_moon_gate_in_a_white_wall%2C_Lan_Su_Chinese_Garden.jpg',
+  pebble:  'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Pebble_mosaic_courtyard_with_a_moon_gate_and_bonsai%2C_Lan_Su_Chinese_Garden.jpg/960px-Pebble_mosaic_courtyard_with_a_moon_gate_and_bonsai%2C_Lan_Su_Chinese_Garden.jpg',
+  wisteria:'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Wisteria_Bridge_in_Chinese_Scholars%27_Garden_through_moon_gate.jpg/960px-Wisteria_Bridge_in_Chinese_Scholars%27_Garden_through_moon_gate.jpg',
+  octagon: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Octagonal_lattice_window_in_a_white_wall%2C_Lan_Su_Chinese_Garden.jpg/960px-Octagonal_lattice_window_in_a_white_wall%2C_Lan_Su_Chinese_Garden.jpg',
+  tile:    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Yuyuan_Gardens_-_concrete_bird_design.JPG/960px-Yuyuan_Gardens_-_concrete_bird_design.JPG',
+  cabinet: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Lattice_window_with_a_garden_view_above_a_carved_wooden_cabinet%2C_Lan_Su_Chinese_Garden.jpg/960px-Lattice_window_with_a_garden_view_above_a_carved_wooden_cabinet%2C_Lan_Su_Chinese_Garden.jpg',
+  view:    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Lan_Yuan%2C_Dunedin_Chinese_Garden_-_Dunedin%2C_NZ_-_17.jpg/960px-Lan_Yuan%2C_Dunedin_Chinese_Garden_-_Dunedin%2C_NZ_-_17.jpg'
+};
+
+/* ---------- 工单主数据（内部 id 固定，显示编号按当天日期生成） ---------- */
+const WORK_ORDERS = [
+  { id:'w01', no:'001', zone:'西部 · 曲廊', cat:'木构 / 油漆', prio:'急', by:'巡查员 老周', at:'07:20', due:'今日 16:00', weight:8, motif:'lattice', photo:P.wood,
+    title:'曲廊美人靠漆面起皮，已露出底层木色',
+    desc:'07:20 巡查发现第 3—5 根望柱之间共 3 处起皮，单处约 4×6cm。现场已用蓝胶带圈出图斑边界，请勿扩大。',
+    advice:'按 2019 年配色卡补漆，色号「栗壳-2」；不得顺手把整段栏杆刷新。',
+    imgNote:'影像 01：栏杆局部，胶带圈示范围为核准作业面。' },
+  { id:'w02', no:'002', zone:'中部 · 水院', cat:'水景 / 台账', prio:'常', by:'台账员 小顾', at:'08:05', due:'今日 18:00', weight:5, motif:'water', photo:P.pond,
+    title:'锦鲤数量台账与实物存在 1 尾差异',
+    desc:'08:05 复核两次，台账记 27 尾，目视 28 尾。不排除同一尾被重复计数，亦不排除新情况。',
+    advice:'暂缓捕捞。以「疑似重复计数」结案并附复核记录，明日复点；不得擅自修改历史台账。',
+    imgNote:'影像 02：水面倒影计入目视范围，复核时请扣除。' },
+  { id:'w03', no:'003', zone:'东部 · 竹影墙', cat:'光影 / 测绘', prio:'急', by:'测绘图复核组', at:'09:10', due:'今日 15:30', weight:9, motif:'bamboo', photo:P.lattice,
+    title:'竹影墙投影较基准线东偏 12cm',
+    desc:'09:10 日照角与 1998 年测绘图不符，投影落入粉墙留白区，影响既定构图。',
+    advice:'按原测绘图复位第 2 丛竹的牵引绳；不得修剪竹叶凑构图。',
+    imgNote:'影像 03：漏窗与粉墙交界线，基准线以红漆点标示。' },
+  { id:'w04', no:'004', zone:'北部 · 太湖石区', cat:'石构 / 游客动线', prio:'常', by:'门区值守 阿青', at:'09:40', due:'三个工作日内', weight:4, motif:'rock', photo:P.rock,
+    title:'第 4 号太湖石被游客普遍认定为「像一只猫」',
+    desc:'09:40 起形成小规模聚集拍照，平均停留 4 分 12 秒，未发生攀爬，未影响通行。',
+    advice:'维持现状，纳入观察；不设说明牌、不划线、不纠正命名。对外口径见公告 GG-004。',
+    imgNote:'影像 04：石体北侧轮廓，拍摄角度与游客取景一致。' },
+  { id:'w05', no:'005', zone:'中部 · 月洞门', cat:'苔藓 / 绿化', prio:'缓', by:'绿化班 陈师傅', at:'10:15', due:'本周内', weight:6, motif:'gate', photo:P.gate,
+    title:'月洞门东侧苔痕覆盖率超出批准范围 8%',
+    desc:'实测 31%，核准图斑为 23%。超出部分集中在门券下沿 40cm 以内。',
+    advice:'按图斑边界回修，保留门券内侧原生苔；勿「顺手清理干净」。',
+    imgNote:'影像 05：门券下沿，灰线以内为保留区。' },
+  { id:'w06', no:'006', zone:'南部 · 花街铺地', cat:'铺装 / 碎石', prio:'常', by:'巡查员 老周', at:'10:50', due:'今日 17:00', weight:7, motif:'pebble', photo:P.pebble,
+    title:'花街铺地卵石拼花缺 2 枚，图案出现断笔',
+    desc:'位于「冰裂纹」单元第 7 格，缺口 2×3cm 与 1×2cm，疑被带走作纪念。',
+    advice:'用备料库同批次卵石回补；颜色须偏灰，不得使用新料造成色差。',
+    imgNote:'影像 06：断笔处已插竹签定位。' },
+  { id:'w07', no:'007', zone:'西部 · 紫藤架', cat:'花木 / 支撑', prio:'缓', by:'花木组 小唐', at:'11:05', due:'本周内', weight:5, motif:'wisteria', photo:P.wisteria,
+    title:'紫藤 2 号花穗下垂角度低于观赏基准线 4°',
+    desc:'不影响植株健康，仅影响从曲廊座椅方向的既定视线。',
+    advice:'加设一处隐蔽支撑，架体不得出现在主要取景框内。',
+    imgNote:'影像 07：自曲廊座椅视线高度取样。' },
+  { id:'w08', no:'008', zone:'全区', cat:'标识 / 说明牌', prio:'急', by:'游客意见转办', at:'11:30', due:'今日 14:00', weight:10, motif:'blank', photo:P.octagon,
+    title:'关于「留白」处被建议增设说明牌的再次驳回',
+    desc:'本周第 3 次收到增设建议。经核，该处留白为登记在册的景观构成，不是「还没放东西」。',
+    advice:'维持留白，回复口径见《答游客问》第 11 条；请勿以「试放三天」方式变通。',
+    imgNote:'影像 08：留白区现状，画面内不应出现任何新增物件。' },
+  { id:'w09', no:'009', zone:'东部 · 听雨轩', cat:'声景 / 设备', prio:'常', by:'设备组 老陆', at:'11:20', due:'今日 16:30', weight:7, motif:'tile', photo:P.tile,
+    title:'「听雨」景点雨声不达标，实测低于参考值 3dB',
+    desc:'11:20 小雨，檐下滴水声被新装的排水垫削弱。晴天无此问题。',
+    advice:'撤除第 2 段排水垫，恢复瓦面直接滴水；同步补填设备变更单。',
+    imgNote:'影像 09：檐口第 2 段，垫材位置以蓝漆标记。' },
+  { id:'w10', no:'010', zone:'中部 · 石桌', cat:'遗失物 / 棋局', prio:'缓', by:'保洁班 吴姐', at:'12:05', due:'七日后复议', weight:4, motif:'chess', photo:P.cabinet,
+    title:'石桌面遗留一枚未署名黑子，棋局未终',
+    desc:'12:05 发现，双方均未在场，无法判断是否仍有对局意愿。按《遗失物品处置办法》应暂存。',
+    advice:'暂存，不收子、不推演、不替任何人落子。七日后无人认领再议。',
+    imgNote:'影像 10：棋局原状，任何位移均需双人签字。' }
+];
+
+/* ---------- 系统公告 ---------- */
+const NOTICES = [
+  { id:'GG-001', level:'重要', cls:'lv-important', unit:'园林管理处 · 值班室',
+    title:'关于本季度「体面」考核线的通知',
+    body:'本季度体面值达标线为 90 分。未达标班组须提交书面说明；书面说明不计入体面值，亦不替代现场处置。' },
+  { id:'GG-002', level:'普通', cls:'', unit:'园林管理处 · 系统运维',
+    title:'系统运行时间说明',
+    body:'园林不因节假日休息，本系统亦不。夜班时段仅记录，不派发新工单。' },
+  { id:'GG-003', level:'重申', cls:'lv-repeat', unit:'园林管理处 · 景观科',
+    title:'禁止在留白处增设说明牌（第三次重申）',
+    body:'留白为登记在册的景观构成，不属于待利用空间。此前两次通知继续有效，不再逐条答复新增建议。' },
+  { id:'GG-004', level:'普通', cls:'', unit:'园林管理处 · 门区',
+    title:'关于统一第 4 号太湖石表述口径的通知',
+    body:'对外统一答复：「该石为太湖石，编号 4。」不作延伸解释，不确认亦不否认任何形状联想。' },
+  { id:'GG-005', level:'普通', cls:'', unit:'园林管理处 · 档案室',
+    title:'西部曲廊局部封闭',
+    body:'今日 14:00 起西部曲廊局部封闭作业。封闭不等于完工，完工以工单结案为准。' },
+  { id:'GG-006', level:'重要', cls:'lv-important', unit:'园林管理处 · 档案室',
+    title:'现场影像使用规定',
+    body:'工单内影像仅作取证与复核，一律为缩略图，不提供放大浏览、下载与收藏功能。' },
+  { id:'GG-007', level:'普通', cls:'', unit:'园林管理处 · 研习室',
+    title:'关于设立「今日研习」专栏的通知',
+    body:'碎片时间亦须体面。每日十条研习任务由 AI 外聘参谋或本地任务库派发，完成情况不入考核，但会被人看见。' }
+];
+const TICKER = [
+  '本季度体面值达标线为 90 分，未达标班组须提交书面说明。',
+  '所有「随手修一下」须补填工单，口头处置不予计入台账。',
+  '今日 14:00 起西部曲廊局部封闭，封闭不等于完工。',
+  '影像仅作取证，不提供放大浏览功能。',
+  '今日研习专栏已开通，AI 参谋为外聘人员，言行由其所属机构负责。'
+];
+
+/* ---------- 值班表 ---------- */
+const SHIFTS = [
+  { code:'甲班', time:'06:00 — 14:00', person:'老周', zone:'西部 · 曲廊 / 南部 · 花街', no:'YD-014' },
+  { code:'乙班', time:'14:00 — 22:00', person:'小顾', zone:'中部 · 水院 / 东部 · 竹影墙', no:'YD-027' },
+  { code:'丙班', time:'22:00 — 06:00', person:'未安排（自动巡查）', zone:'全区', no:'—' }
+];
+const RULES = [
+  '口头处置不计入台账，须于当班补填工单。',
+  '「顺手修一下」不属于作业方式，超出图斑边界的修整按新增工单处理。',
+  '景观留白为登记在册构成，不得临时占用、试放或借放。',
+  '与游客意见不一致时，以 1998 年测绘图为准。',
+  '本系统不提供点赞与分享；「收藏」仅限今日研习的杂录，且不入云端。'
+];
+
+/* ---------- 四季（冬 = 11 / 12 / 1 / 2 月，按农历「立冬」口径） ---------- */
+const SEASONS = [
+  { img:'images/bg-spring.jpg', tag:'春 · 山樱', months:[3,4,5],       fx:'petal',   fxLabel:'落英' },
+  { img:'images/bg-summer.jpg', tag:'夏 · 栀子', months:[6,7,8],       fx:'firefly', fxLabel:'流萤' },
+  { img:'images/bg-autumn.jpg', tag:'秋 · 银杏', months:[9,10],        fx:'leaf',    fxLabel:'落叶' },
+  { img:'images/bg-winter.jpg', tag:'冬 · 踏雪', months:[11,12,1,2],   fx:'snow',    fxLabel:'落雪' }
+];
+const WEATHERS = ['晴','多云','阴','小雨','薄雾'];
+const WINDS = ['一级 · 微风','二级 · 树叶微响','三级 · 旌旗展开','四级 · 落叶起舞'];
+
+/* ---------- 每日知识签（碎片时间了解园林） ---------- */
+const KNOWLEDGE = [
+  { c:'建筑', t:'漏窗', d:'漏窗是粉墙上的镂空花窗，既通风采光，又把墙外的景致裁成一幅画。同一扇窗，步移景异：看的人走动，画就换了。' },
+  { c:'石作', t:'太湖石', d:'鉴赏太湖石讲「瘦、皱、漏、透」：形态清瘦、纹理起伏、孔穴上下相通。它由湖水冲刷溶蚀而成，故多孔。' },
+  { c:'草木', t:'芭蕉', d:'芭蕉叶大，雨打其上有声，故常植于窗前，与「听雨轩」配套。园林里种芭蕉，一半为了绿，一半为了声音。' },
+  { c:'水景', t:'锦鲤', d:'锦鲤由人工选育而来，色斑稳定才算佳品。池中养鱼不只为了看：鱼动水活，水活则倒影不腐。' },
+  { c:'建筑', t:'美人靠', d:'曲廊座椅向外弯出一段弧，叫美人靠，又称飞来椅。靠背外倾，刚好容纳倚栏看水的姿势。' },
+  { c:'铺装', t:'花街铺地', d:'用卵石、瓦片、碎瓷在园路上拼出冰纹、海棠、蝙蝠等图案。材料多是废料，图案全是心思。' },
+  { c:'草木', t:'苔藓', d:'苔藓喜阴湿，是园林里唯一「越懒越好养」的植被。扫叶留苔是园丁基本功：叶要扫，苔不能伤。' },
+  { c:'石作', t:'假山三远', d:'赏假山讲「三远」：高远仰看、深远窥看、平远遥看。一座好假山，三条路线都走得通。' },
+  { c:'水景', t:'叠石理水', d:'池岸用石不完全砌齐，凹进凸出，水才有藏有露。水面一眼见底叫「竭」，是园中大忌。' },
+  { c:'建筑', t:'月洞门', d:'圆形门洞不装门扇，只借形状框景。人在门这边看是画；走进门，人自己进了画。' },
+  { c:'草木', t:'竹', d:'竹根串生，地上一丛竹地下是一整棵。园林用竹分隔空间，靠的不是高，是密。' },
+  { c:'建筑', t:'曲廊', d:'廊的曲折不为好看，为的是拉长游览时间：多拐一个弯，就多一处景。' },
+  { c:'铺装', t:'冰裂纹', d:'冰裂纹源于瓷器开片，用于窗棂与铺地。规矩是：没有两根线平行。看着乱，每一笔却都要接得上。' },
+  { c:'草木', t:'紫藤', d:'紫藤必须搭架。园林里紫藤架多设在廊边，花开时倒悬成串：人在廊中走，花在头上开。' },
+  { c:'水景', t:'浮萍', d:'浮萍繁殖极快，几天能封住水面。封住的不是风景，是倒影——所以清浮萍是水景工单的常客。' },
+  { c:'建筑', t:'亭', d:'亭是园林里唯一「四面通风、毫无功能」的建筑。它的功能就是让人停下来。' },
+  { c:'石作', t:'峰石', d:'独立成峰的赏石常立在小院一角，石下垫座，石上有名。命名浪漫者居多，管理处一律登记原名。' },
+  { c:'草木', t:'梅', d:'梅耐修剪，老枝愈苍劲愈好。园丁冬天最忙的一件事，是把梅的新枝绑出姿态来。' },
+  { c:'建筑', t:'框景', d:'门洞、窗洞、廊柱之间都能构成取景框。园林设计师的工作，一半是安排人往哪里站。' },
+  { c:'水景', t:'曲水', d:'池岸线迂回，水看起来比实际大。所谓「水贵有曲」，本质是视觉的骗术。' },
+  { c:'草木', t:'荷', d:'荷缸忌满水，留出沿口才听得清雨点打叶。荷、雨、亭，是园林的标准三件套。' },
+  { c:'铺装', t:'卵石选料', d:'补铺地的卵石必须选旧料，颜色偏灰。新料太白，拼上去像补丁，老师傅管它叫「假牙」。' },
+  { c:'建筑', t:'粉墙黛瓦', d:'白墙黑瓦是园林的底色，为的是衬托花木。粉墙不是为了白，是为了当纸用：竹影梅枝打上去，就是画。' },
+  { c:'典故', t:'移步换景', d:'园林不设观景台，景随人动。同一片水，从廊这头走到那头，角度变了，景就换了一幅。' },
+  { c:'典故', t:'借景', d:'把园外的塔、山「借」进园内视线，不花一块砖，白得一景。借景是园林设计里最划算的买卖。' },
+  { c:'典故', t:'对景', d:'两个景点隔着水面或院子遥遥相望：你站在任何一处，另一处都为你摆好了构图。' },
+  { c:'典故', t:'障景', d:'进门先立一块石头或一座影壁，不让你一眼看穿。园林讲究「藏」：露一半，才有人往里走。' },
+  { c:'草木', t:'银杏', d:'银杏雌雄异株，结果要一公一母做邻居。园中银杏叶落尽的日子，就是管理处换冬装扫雪的日子。' },
+  { c:'草木', t:'松', d:'松耐旱忌涝，浇水原则是「宁可干，不可涝」，与锦鲤的待遇天差地别。' },
+  { c:'典故', t:'匾额楹联', d:'园中建筑靠匾额点题，一亭有了名字才算竣工。没挂匾的亭子，管理处视为「在建」。' },
+  { c:'石作', t:'石缝植草', d:'石间的草不是杂草，是特意留的。缝里有草有苔，石头才「生」在土里，不像刚搬来的。' },
+  { c:'建筑', t:'脊兽', d:'屋脊上的小兽一排，个数与等级相关，走在最前头的那个是骑凤仙人。园林建筑多取单数。' }
+];
+
+/* ---------- 研习任务本地兜底库（无 AI 时按日期抽取 10 条） ---------- */
+const TASK_BANK = [
+  { cat:'建筑', title:'读一条「漏窗」的知识，留意今天窗外有没有天然的取景框', note:'碎片时间 1 分钟。窗外有树影时效果加倍，属免费赠品。' },
+  { cat:'铺装', title:'观察脚下路面，找一处「冰裂纹」或类似拼花', note:'找不到也算完成：城市铺地偶尔也需要留白。' },
+  { cat:'草木', title:'分辨身边两种树叶的叶脉走向', note:'掌状与羽状各算一格台账，拍照存证，不必上报。' },
+  { cat:'草木', title:'给手边任意植物擦一片叶子', note:'绿化班协办工时按 30 秒计，擦拭超出三片须另立工单。' },
+  { cat:'水景', title:'听一次水声（雨滴、喷泉或水龙头均可）', note:'记录它落在两种不同材质上的音色差异，计入声景巡查。' },
+  { cat:'石作', title:'看一块石头，试给它的形状取一个不体面的名字', note:'如「像一只猫」。取完即弃，不得录入对外口径。' },
+  { cat:'典故', title:'了解一个词：借景', note:'把别人家的高楼、远塔「借」进你的视线，今天白得一景，记得谢过。' },
+  { cat:'建筑', title:'找一个门洞或窗洞，透过它看一处风景', note:'框景体验费全免。站定时勿妨碍通行，透景率问题一律走工单。' },
+  { cat:'草木', title:'摸一下苔藓或草叶，确认它是活的', note:'确认即可，无需留言。苔藓不接受访问登记。' },
+  { cat:'铺装', title:'数一段路用了几种材料', note:'石板、卵石、砖、瓦各计一档。超过四种者，视作花街铺地预备役。' },
+  { cat:'水景', title:'观察一片水的倒影被什么破坏了', note:'风、叶、鱼均可。倒影完整性属水景台账必查项。' },
+  { cat:'典故', title:'了解一个词：障景', note:'进门先藏一半，才有人往里走。园林深谙这一点，朋友圈亦然。' },
+  { cat:'草木', title:'闻一种植物的气味并给它写六个字的评语', note:'评语不入档案，但管理处保留抽查的权利。' },
+  { cat:'建筑', title:'留意一处屋檐，看瓦当的花纹', note:'瓦当纹样有云纹、兽面、文字数种，认出一种即算巡查合格。' },
+  { cat:'石作', title:'找一块有孔洞的石头，判断风和水谁出力更多', note:'孔圆多为水磨，孔糙多为风蚀。猜错不扣分，石头不介意。' },
+  { cat:'草木', title:'看一棵树的树冠朝哪边更茂密', note:'向阳一侧枝多。树木的偏好很直接，值得学习。' },
+  { cat:'水景', title:'用一分钟观察水面涟漪从哪里来', note:'风、鱼、落叶均为主嫌疑。结案口径从宽，均可归档。' },
+  { cat:'典故', title:'了解一个词：移步换景', note:'走动起来，景就换。今天从另一条路回家，算一次免费的园林练习。' },
+  { cat:'铺装', title:'低头找一枚形状完整的落叶或花瓣', note:'完整的留给它自己，破损的可以带走，管理处分得很清。' },
+  { cat:'建筑', title:'找一处「美人靠」式的座位，坐下三分钟', note:'无美人靠者，长椅、台阶、矮墙均可代用，姿势从简。' },
+  { cat:'草木', title:'留意今天的日光角度，记下一处自己最喜欢的影子', note:'影子是免费的构图。记完即结案，不留存档。' },
+  { cat:'石作', title:'摸一块石头的表面，判断它是磨圆的还是劈开的', note:'手感分两种：圆的温柔，糙的脾气大。各归各档。' },
+  { cat:'典故', title:'了解一个词：框景', note:'设计师的工作一半是安排你往哪里站。今天自己安排一次。' },
+  { cat:'水景', title:'看一场雨（或想象一场），留意水面的圈圈是同心圆吗', note:'理论上是。实操常有干扰项，以现场为准。' },
+  { cat:'草木', title:'认一种鸟叫或鸟影，不点名、不追问', note:'声景台账每日一记。鸟未签约，不必配合。' },
+  { cat:'铺装', title:'找一处被脚磨亮的台阶或门框', note:'被磨亮的地方，是人流的手写体。看一眼就行。' },
+  { cat:'建筑', title:'抬头看一个屋顶，数脊上的小兽', note:'一只也行。骑凤仙人打头，队形不许插队。' },
+  { cat:'典故', title:'了解一个词：留白', note:'空着不是没做完，是登记在册的构成。适用于园林，也适用于日程表。' },
+  { cat:'草木', title:'给一盆植物或一棵树拍同角度存照，隔几天再拍', note:'两次间隔三天起。生长不显著属正常，树不加班。' },
+  { cat:'石作', title:'观察一处假山或石堆的「藏与露」', note:'石头埋一半才像长出来的，全露出来像刚搬的。人和石头一样。' }
+];
+
+/* ---------- 内联 SVG 勘查图（图片失败时的本地兜底） ---------- */
+const MOTIFS = {
+  lattice:{ label:'LATTICE', path:'<rect x="22" y="18" width="76" height="84"/><path d="M22 46h76M22 74h76M60 18v84M22 18l76 84M98 18L22 102"/>' },
+  water:{ label:'WATER', path:'<path d="M12 60q18-12 36 0t36 0 30 0M12 76q18-12 36 0t36 0 30 0M12 92q18-12 36 0t36 0 30 0"/><path d="M62 38q10-8 18 0-8 8-18 0zm18 0 8-6v12z"/>' },
+  bamboo:{ label:'BAMBOO', path:'<path d="M40 108V16M74 108V30M34 44h12M34 72h12M68 56h12M68 84h12"/><path d="M40 44q-18-10-24-2 12 10 24 2M40 70q18-12 26-4-12 12-26 4M74 56q-16-8-22 0 10 10 22 0"/>' },
+  rock:{ label:'ROCKERY', path:'<path d="M28 100q-8-22 6-34-4-18 12-26 10-6 18 2 14-6 20 8 12 10 4 26 8 16-4 24z"/><circle cx="52" cy="58" r="7"/><circle cx="76" cy="76" r="5"/><circle cx="46" cy="86" r="4"/>' },
+  gate:{ label:'MOON GATE', path:'<circle cx="60" cy="60" r="38"/><path d="M6 104h108M6 16h108M6 16v88M114 16v88"/><path d="M60 22v76M22 60h76"/>' },
+  pebble:{ label:'PAVING', path:'<path d="M18 30l20-8 14 12-8 18-22 2zM56 22l20 4 4 20-18 8-12-16zM84 30l18 10-4 20-20 2-6-18zM22 64l20-2 8 20-16 12-16-12zM56 60l18 4 2 22-20 8-8-18zM82 66l18 2 2 20-18 8-8-16z"/>' },
+  wisteria:{ label:'WISTERIA', path:'<path d="M10 24h100M30 24v14M50 24v22M70 24v16M90 24v12"/><path d="M30 38q-8 12 0 24M50 46q-8 14 0 28M70 40q-8 12 0 22M90 36q-8 12 0 20"/><circle cx="30" cy="66" r="3"/><circle cx="50" cy="78" r="3"/><circle cx="70" cy="66" r="3"/><circle cx="90" cy="60" r="3"/>' },
+  blank:{ label:'RESERVED VOID', path:'<rect x="18" y="18" width="84" height="84" stroke-dasharray="5 5"/><path d="M18 18l84 84M102 18L18 102" stroke-dasharray="3 7"/>' },
+  tile:{ label:'ROOF TILE', path:'<path d="M12 34q12-16 24 0t24 0 24 0 24 0M12 58q12-16 24 0t24 0 24 0 24 0M12 82q12-16 24 0t24 0 24 0 24 0"/><path d="M12 34v48M108 34v48"/>' },
+  chess:{ label:'CHESS', path:'<rect x="18" y="18" width="84" height="84"/><path d="M46 18v84M74 18v84M18 46h84M18 74h84"/><circle cx="60" cy="60" r="9" fill="#1B1B18"/>' }
+};
+function surveySVG(motif, i){
+  const m = MOTIFS[motif] || MOTIFS.lattice;
+  let grid = '';
+  for(let n=10;n<120;n+=10){
+    grid += '<path d="M'+n+' 0v120M0 '+n+'h120"/>';
+  }
+  return '<svg class="survey" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="现场勘查示意图">'
+    + '<rect width="120" height="120" fill="#EFEBE0"/>'
+    + '<g stroke="#2C5B96" stroke-opacity=".12" stroke-width=".4" fill="none">'+grid+'</g>'
+    + '<g fill="none" stroke="#2C5B96" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">'+m.path+'</g>'
+    + '<g stroke="#A83325" stroke-width="1" opacity=".7"><path d="M4 10h8M8 6v8M108 10h8M112 6v8M4 110h8M8 106v8M108 110h8M112 106v8"/></g>'
+    + '<text x="6" y="14" font-size="6" fill="#2C5B96" font-family="monospace" letter-spacing=".5">FIG.'+pad2(i+1)+' / '+m.label+'</text>'
+    + '<text x="6" y="115" font-size="5.6" fill="#807D71" font-family="monospace">影像不可用 · 现场勘查示意图</text>'
+    + '</svg>';
+}
+
+/* ---------- 工具函数 ---------- */
+const app = document.getElementById('app');
+const modalRoot = document.getElementById('modal-root');
+const toastEl = document.getElementById('toast');
+const gateEl = document.getElementById('gate');
+const STORE_KEY = 'garden-ops-v1';       // 本班工单进度（重置 ↺ 清空）
+const DUTY_KEY  = 'garden-ops-duty';     // 值日簿登记档案（园丁编号等）
+const EXTRA_KEY = 'garden-ops-extra';    // 跨班档案：打卡 / 拾叶 / 杂录 / 研习 / AI 配置
+const pad2 = n => String(n).padStart(2,'0');
+const now = new Date();
+const stamp = '' + now.getFullYear() + pad2(now.getMonth()+1) + pad2(now.getDate());
+const dateText = now.getFullYear() + ' / ' + pad2(now.getMonth()+1) + ' / ' + pad2(now.getDate());
+const todayStr = now.getFullYear() + '-' + pad2(now.getMonth()+1) + '-' + pad2(now.getDate());
+const weekText = '周' + '日一二三四五六'[now.getDay()];
+const hour = now.getHours();
+const shiftIdx = (hour >= 6 && hour < 14) ? 0 : (hour >= 14 && hour < 22) ? 1 : 2;
+const currentShift = SHIFTS[shiftIdx].code;
+const hhmm = () => { const d = new Date(); return pad2(d.getHours())+':'+pad2(d.getMinutes()); };
+const dispNo = w => 'GD-' + stamp + '-' + w.no;
+const weightTotal = WORK_ORDERS.reduce((s,w)=>s+w.weight,0);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function seedOf(str){ let h=0; for(let i=0;i<str.length;i++){ h=(h*31+str.charCodeAt(i))>>>0; } return h; }
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function seasonNow(){ const m = new Date().getMonth()+1; return SEASONS.find(s=>s.months.includes(m)) || SEASONS[3]; }
+
+/* ---------- 三份存档：主进度 / 登记档案 / 跨班档案 ---------- */
+let memoryFallback = null;
+function loadState(){
+  const base = { status:{}, log:[{ t:'06:00', text:'系统开班，本班共派发 10 张工单。' }], tab:'orders', filter:'all' };
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return base;
+    const o = JSON.parse(raw);
+    return {
+      status: (o && typeof o.status === 'object' && o.status) ? o.status : {},
+      log: Array.isArray(o.log) ? o.log.slice(-40) : base.log,
+      tab: typeof o.tab === 'string' ? o.tab : 'orders',
+      filter: typeof o.filter === 'string' ? o.filter : 'all'
+    };
+  }catch(e){ return base; }
+}
+let state = loadState();
+function saveState(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch(e){ memoryFallback = JSON.stringify(state); }
+}
+function st(id){
+  const v = state.status[id];
+  return (v === 'doing' || v === 'done') ? v : 'pending';
+}
+function pushLog(text){
+  state.log.push({ t:hhmm(), text });
+  if(state.log.length > 40) state.log = state.log.slice(-40);
+  saveState();
+}
+
+/* 跨班档案：打卡、拾叶、杂录收藏、研习任务、AI 配置 */
+let extra = (() => {
+  const base = { days:[], leaves:0, doneCount:0, collection:[], tasks:{}, ai:null };
+  try{
+    const o = JSON.parse(localStorage.getItem(EXTRA_KEY) || 'null');
+    if(o && typeof o === 'object') return Object.assign(base, o);
+  }catch(e){}
+  return base;
+})();
+function saveExtra(){
+  try{ localStorage.setItem(EXTRA_KEY, JSON.stringify(extra)); }catch(e){}
+}
+
+/* 登记档案：值日簿 */
+function loadDuty(){
+  try{ return JSON.parse(localStorage.getItem(DUTY_KEY) || 'null'); }catch(e){ return null; }
+}
+function isRegistered(){ const d = loadDuty(); return !!(d && d.gardenerId); }
+
+/* 内存态（不持久化） */
+const failedPhotos = new Set();   // 本次会话中加载失败的影像，后续渲染直接出勘查图
+let query = '';
+let prio = 'all';
+let openDetail = null;
+let noticeIdx = 0;
+let confirmReset = false;
+let toastTimer = null;
+let stampFx = null;               // 刚结案的工单 id，用于落章动画
+let dignityFx = false;            // 体面值达标庆祝只放一次
+let qianOffset = 0;               // 知识签「换一条」偏移（不持久化）
+let aiModalOpen = false;
+let aiDraft = null;               // AI 设置草稿 { provider, base, key, model }
+let aiTesting = false;
+let aiGenBusy = false;
+let cardModalOpen = false;        // 结案明信片弹层
+let cardURL = '';
+
+/* ---------- 计算 ---------- */
+function counts(){
+  const c = { pending:0, doing:0, done:0, total:WORK_ORDERS.length };
+  WORK_ORDERS.forEach(w => c[st(w.id)]++);
+  return c;
+}
+function dignity(){
+  const done = WORK_ORDERS.reduce((s,w)=> s + (st(w.id)==='done' ? w.weight : 0), 0);
+  return Math.min(100, 58 + Math.round(done / weightTotal * 42));
+}
+function grade(s){
+  if(s >= 95) return '体面，可接待临时检查';
+  if(s >= 90) return '体面达标';
+  if(s >= 75) return '基本体面';
+  if(s >= 65) return '尚需维护';
+  return '暂不建议临时检查';
+}
+function visibleOrders(){
+  const q = query.toLowerCase();
+  return WORK_ORDERS.filter(w=>{
+    if(state.filter !== 'all' && st(w.id) !== state.filter) return false;
+    if(prio !== 'all' && w.prio !== prio) return false;
+    if(q && !(dispNo(w)+w.title+w.zone+w.cat+w.desc+w.by).toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+/* ---------- 打卡统计 ---------- */
+function markToday(){
+  if(!extra.days.includes(todayStr)){ extra.days.push(todayStr); saveExtra(); }
+}
+function dutyStreak(){
+  const ds = extra.days.slice().sort().reverse();
+  if(!ds.length) return 0;
+  const d0 = new Date(); d0.setHours(0,0,0,0);
+  const dayMs = 86400000;
+  const key = d => d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+  let cursor = d0;
+  if(ds[0] === key(new Date(cursor.getTime() - dayMs))){ cursor = new Date(cursor.getTime() - dayMs); }
+  else if(ds[0] !== key(d0)){ return 0; }
+  let n = 0;
+  while(ds.includes(key(cursor))){ n++; cursor = new Date(cursor.getTime() - dayMs); }
+  return n;
+}
+
+/* ---------- 知识签与研习任务 ---------- */
+function qianIdx(){
+  const seed = seedOf(todayStr + '#qian');
+  return (seed + qianOffset * 7) % KNOWLEDGE.length;
+}
+function inCollection(i){
+  return extra.collection.some(x => x.i === i);
+}
+function localTasks(){
+  const rand = mulberry32(seedOf(todayStr + '#tasks'));
+  const pool = TASK_BANK.slice();
+  const out = [];
+  while(out.length < 10 && pool.length){
+    const k = Math.floor(rand() * pool.length);
+    out.push(pool.splice(k,1)[0]);
+  }
+  return out;
+}
+function todayTasks(){
+  if(!extra.tasks[todayStr]) extra.tasks[todayStr] = { src:'local', items:localTasks(), done:[] };
+  const t = extra.tasks[todayStr];
+  if(!Array.isArray(t.done)) t.done = [];
+  return t;
+}
+function toggleTask(n){
+  const t = todayTasks();
+  const pos = t.done.indexOf(n);
+  if(pos >= 0) t.done.splice(pos,1); else t.done.push(n);
+  saveExtra();
+}
+function taskProgress(){
+  return todayTasks().done.filter(x=>x>=0 && x<10).length;
+}
+
+/* ---------- AI 设置（OpenAI 兼容，预置服务商） ---------- */
+const AI_PROVIDERS = {
+  deepseek:{ name:'DeepSeek', base:'https://api.deepseek.com/v1', models:['deepseek-chat','deepseek-reasoner'] },
+  zhipu:  { name:'智谱 GLM', base:'https://open.bigmodel.cn/api/paas/v4', models:['glm-4-flash','glm-4-air','glm-4-plus'] },
+  moonshot:{ name:'月之暗面 Kimi', base:'https://api.moonshot.cn/v1', models:['moonshot-v1-8k','moonshot-v1-32k'] },
+  openai: { name:'OpenAI', base:'https://api.openai.com/v1', models:['gpt-4o-mini','gpt-4o'] },
+  custom: { name:'自定义（OpenAI 兼容）', base:'', models:[] }
+};
+function aiReady(){ return !!(extra.ai && extra.ai.key && extra.ai.base && extra.ai.model); }
+async function aiChat(messages, maxTokens){
+  const cfg = extra.ai;
+  const res = await fetch(cfg.base.replace(/\/+$/,'') + '/chat/completions', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + cfg.key },
+    body: JSON.stringify({ model:cfg.model, messages, temperature:0.9, max_tokens:maxTokens||1200, stream:false })
+  });
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  const txt = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
+  if(!txt) throw new Error('空回复');
+  return txt;
+}
+function parseTaskJSON(txt){
+  let s = txt.replace(/```json|```/g,'').trim();
+  const a = s.indexOf('['), b = s.lastIndexOf(']');
+  if(a >= 0 && b > a) s = s.slice(a, b+1);
+  const arr = JSON.parse(s);
+  if(!Array.isArray(arr)) throw new Error('not array');
+  return arr.map(x=>({
+    cat: typeof x.cat === 'string' && x.cat.length <= 6 ? x.cat : '研习',
+    title: String(x.title || '').slice(0, 60),
+    note: String(x.note || '').slice(0, 90)
+  })).filter(x=>x.title).slice(0,10);
+}
+async function generateTasksByAI(){
+  const season = seasonNow();
+  const sys = '你是「园林管理处」的 AI 外聘参谋。今天是{DATE}，季节：{SEASON}。请派出恰好 10 条适合碎片时间（1—5 分钟）完成的园林研习任务，帮助园林爱好者在日常城市生活中观察和了解园林知识（草木、石作、水景、建筑、铺装、典故均可）。每条含 title（一句话标题，不超过 25 字）、note（一句补充说明，不超过 40 字）、cat（从[草木,石作,水景,建筑,典故,铺装]中选一个）。文风：行政口吻、克制幽默，像园林管理处发的通知。只输出 JSON 数组，不要任何其他文字。'
+    .replace('{DATE}', todayStr).replace('{SEASON}', season.tag);
+  const txt = await aiChat([{ role:'system', content:sys }, { role:'user', content:'请派发今日（' + todayStr + '）的 10 条研习任务。' }], 1800);
+  const items = parseTaskJSON(txt);
+  if(items.length < 5) throw new Error('任务不足');
+  extra.tasks[todayStr] = { src:'ai', items, done: extra.tasks[todayStr] ? extra.tasks[todayStr].done : [] };
+  if(!Array.isArray(extra.tasks[todayStr].done)) extra.tasks[todayStr].done = [];
+  saveExtra();
+}
+
+/* ---------- 园林问签（中式三牌阵）---------- */
+const POSN = ['缘起', '当下', '去向'];
+const GARDEN_CARDS = [
+  { n:'太湖石', s:'石', u:'皱漏瘦透，看似无用而人人爱。困境里藏着被赏识的机会。', r:'石还没到位，先别急着评品位。欠的火候补上就好。' },
+  { n:'锦鲤',   s:'水', u:'投喂有度，锦鲤自旺。近期有小惊喜，按规程领取。', r:'喂得太多，水要浑。贪多的事缓一缓。' },
+  { n:'月门',   s:'门', u:'圆门框住一方景，换个角度看，答案就换了个形状。', r:'门在，人未过。机会在等你迈那一步。' },
+  { n:'曲径',   s:'径', u:'路是弯的，终点没跑。慢一点反而看得更多。', r:'弯绕过了头，记得回头核对方向。' },
+  { n:'漏窗',   s:'墙', u:'隔而不堵，透而不尽。有些事看个轮廓就够了。', r:'窗该擦了。模糊的信息需要核实，不要脑补。' },
+  { n:'垂柳',   s:'木', u:'柔条拂水，以柔克刚。这周适合沟通，不适合硬顶。', r:'柳条乱了，先修剪手头的事务，再谈大局。' },
+  { n:'睡莲',   s:'水', u:'水面安静，水下有根。表面平静的事正在扎根。', r:'浮叶无根，警惕看起来漂亮却没有落点的承诺。' },
+  { n:'石灯笼', s:'器', u:'灯不必亮，立得住就行。守好本职即是大功。', r:'该点灯了。提醒一次：要交的东西还没交。' },
+  { n:'粉墙',   s:'墙', u:'留白即景。今天允许自己什么都不安排。', r:'墙面返潮，情绪需要除湿，别急着下定论。' },
+  { n:'竹',     s:'木', u:'拔节期，长势凶猛但无声。你的努力正在地下连通。', r:'竹鞭乱窜，蔓延的日程需要一次间伐。' },
+  { n:'松',     s:'木', u:'岁寒后凋，稳字当头。坚持的事开始收利。', r:'松针落了一地，守成没问题，但别拒绝新枝。' },
+  { n:'苔',     s:'草', u:'最不起眼处最见功夫。注意被忽略的小事。', r:'苔滑，脚下小心。小疏忽正在变大。' },
+  { n:'鹤',     s:'禽', u:'一只鹤立住，全园有了重心。聚焦一件事即可。', r:'鹤走丢了。目标太多，等于没有目标。' },
+  { n:'画舫',   s:'水', u:'船在水中，路在脚下。走出去就有新视野。', r:'缆绳未解，出发条件没凑齐，再备一备。' },
+  { n:'匾额',   s:'器', u:'名字挂对了地方。合适的头衔与位置正在到来。', r:'匾挂歪了。名与实有出入，先校准再挂牌。' },
+  { n:'雪',     s:'天', u:'覆盖即留白，旧账清零。适合重新开页。', r:'化雪泥泞，善后比开新局更要紧。' },
+  { n:'雨',     s:'天', u:'听雨即休息。强制暂停是保养，不是懈怠。', r:'雨积不排，积水的问题要找排水口，不要硬扛。' },
+  { n:'月',     s:'天', u:'月到中天，事情到了该亮出来的阶段。', r:'月缺，进度比预期慢。按周期看，不算失败。' },
+  { n:'亭',     s:'筑', u:'停一停，是亭的本职。中途休息合理合规。', r:'亭柱发潮，歇脚的地方需要检修再依靠。' },
+  { n:'廊',     s:'筑', u:'廊道连通两头，中间人在协调。你正是那个中间人。', r:'廊断了。上下游衔接出了问题，去补接口。' },
+  { n:'桥',     s:'筑', u:'过桥即换景。一个决定带来一个新局面。', r:'桥下无水，支持系统空转，先找资源再动身。' },
+  { n:'假山',   s:'石', u:'人工堆出真山水。笨功夫正在变成真本事。', r:'山堆过了头，堆砌太多概念，砍掉一半。' },
+  { n:'荷',     s:'水', u:'出淤泥而不染，环境复杂但立场可以干净。', r:'残荷听雨，收尾期，别再追加新投入。' },
+  { n:'银杏',   s:'木', u:'活化石也年年发新叶。老经验正出新办法。', r:'黄叶铺地，扫与不扫都有道理，选定一个别摇摆。' }
+];
+let divine = null;      // 本日抽签态 { slots, drawn, question, reading, busy }
+let divineBusy = false;
+function divineData(){
+  if(!divine){
+    if(extra.divine && extra.divine.date === todayStr && Array.isArray(extra.divine.slots)){
+      const slots = extra.divine.slots.slice(0,3);
+      while(slots.length < 3) slots.push(null);
+      divine = { slots, drawn: slots.filter(Boolean).length, question: extra.divine.question || '', reading: extra.divine.reading || '', busy:false };
+    }else{
+      divine = { slots:[null,null,null], drawn:0, question:'', reading:'', busy:false };
+    }
+  }
+  return divine;
+}
+function saveDivine(){
+  const d = divineData();
+  extra.divine = { date: todayStr, slots: d.slots, question: d.question, reading: d.reading };
+  saveExtra();
+}
+function divineCardHTML(s, i){
+  const pos = '<span class="pos">'+POSN[i]+'</span>';
+  if(!s) return '<div class="gslot">'+pos
+    + '<button class="gcard" data-act="divine-draw" aria-label="抽取第'+(i+1)+'张牌"><div class="gcard-in"><div class="gface gface--back">✦</div></div></button></div>';
+  const c = GARDEN_CARDS.find(x=>x.n===s.n) || { s:'' };
+  return '<div class="gslot">'+pos
+    + '<div class="gcard is-up"><div class="gcard-in">'
+      + '<div class="gface gface--back">✦</div>'
+      + '<div class="gface gface--front"><b>'+esc(s.n)+'</b><small>'+esc(c.s)+'</small>'
+        + '<span class="grev'+(s.rev?' is-rev':'')+'">'+(s.rev?'逆位':'正位')+'</span></div>'
+    + '</div></div></div>';
+}
+function divineHTML(){
+  const d = divineData();
+  const grid = d.slots.map((s,i)=>divineCardHTML(s,i)).join('');
+  const left = GARDEN_CARDS.length - d.drawn;
+  const hint = d.drawn < 3
+    ? '点击牌背抽取 · 剩 '+left+' 张 · 可抽 '+(3-d.drawn)+' 张'
+    : '三签俱齐 · 所问'+(d.question ? '：「'+esc(d.question.slice(0,18))+(d.question.length>18?'…':'')+'」' : '（未写下）');
+  const reading = d.busy
+    ? '<div class="gdiv-reading">老签师参详中，稍候……</div>'
+    : (d.reading ? '<div class="gdiv-reading">'+esc(d.reading)+'</div>' : '');
+  let actions = '';
+  if(d.drawn === 3){
+    actions = '<div class="gdiv-actions">'
+      + '<button class="btn" data-act="divine-redraw">重新抽 ⇄</button>'
+      + (aiReady()
+          ? '<button class="btn btn--blue" data-act="divine-ai">'+(d.busy?'AI 参详中…':'AI 参谋解读')+'</button>'
+          : '<button class="btn btn--primary" data-act="ai-open">⚙ 配置 AI 解读（可选）</button>')
+      + '<button class="btn" data-act="divine-local">'+(d.busy?'参详中…':'本地签评')+'</button>'
+      + '</div>'
+      + '<div class="micro" style="text-align:center">解读仅供值班时自我观照，不构成考核依据，不预测绩效，与任何真实占卜无关</div>';
+  }
+  return '<section class="maincol">'
+    + '<div class="sec-hd"><div><h2>园林问签</h2><p>中式三牌阵 · 缘起 / 当下 / 去向 · 牌库 24 张虚构园林意象</p></div>'
+      + '<span class="side">GARDEN ORACLE / '+stamp+'</span></div>'
+    + '<div class="card"><div class="card-hd"><h3>三牌阵 / THREE-CARD SPREAD</h3>'
+      + '<span class="micro">每日一问 · 当日结果留存</span></div>'
+      + '<div class="card-bd gdiv">'
+        + '<div class="gdiv-q">所问：<input id="divine-q" type="text" maxlength="60" placeholder="（未写下）可留空，例如：最近值得投入什么" value="'+esc(d.question)+'"></div>'
+        + '<div class="gdiv-grid">'+grid+'</div>'
+        + '<div class="gdiv-hint">'+hint+'</div>'
+        + actions + reading
+      + '</div></div>'
+    + '</section>';
+}
+function localReading(d){
+  const tails = ['三签同参，先办眼前这一件，其余顺其自然。','签象平稳，按规程推进，不必加班。','此签只观照心情，不构成考核依据，也不预测绩效。','按上述次序办理，办完即可交班，无需声张。'];
+  const body = d.slots.map((s,i)=>{
+    const c = GARDEN_CARDS.find(x=>x.n===s.n) || { u:'', r:'' };
+    return POSN[i]+'之位抽得「'+s.n+'」（'+(s.rev?'逆位':'正位')+'）。'+(s.rev?c.r:c.u);
+  }).join('\n');
+  const tail = tails[seedOf(todayStr + '#' + d.question + '#' + d.slots.map(s=>s.n+(s.rev?'-':'')).join('')) % tails.length];
+  return body + '\n——\n处置意见：' + tail;
+}
+async function divineRead(useAI){
+  const d = divineData();
+  if(d.drawn < 3 || d.busy) return;
+  d.busy = true; rehab();
+  if(useAI && aiReady()){
+    try{
+      const parts = d.slots.map((s,i)=>{
+        const c = GARDEN_CARDS.find(x=>x.n===s.n);
+        return POSN[i]+'位抽得「'+s.n+'」（'+(s.rev?'逆位':'正位')+'），牌义：'+(s.rev?c.r:c.u);
+      }).join('\n');
+      const sys = '你是「园林管理处」值班室的老签师，为值班员解读一支中式园林签（三牌阵：缘起、当下、去向，正逆位）。口吻：行政通知式的克制幽默，可化用牌义观照当下，结尾以「处置意见：」开头给一件具体可行的小事。只输出正文，150—250字，不要 markdown。';
+      d.reading = await aiChat([{ role:'system', content:sys }, { role:'user', content:'所问：'+(d.question||'未写下')+'\n'+parts }], 800);
+    }catch(err){
+      d.reading = localReading(d);
+      d.busy = false; saveDivine(); rehab();
+      showToast('AI 解读失败：' + err.message + ' · 已改用本地签评');
+      return;
+    }
+  }else{
+    d.reading = localReading(d);
+  }
+  d.busy = false; saveDivine(); rehab();
+}
+
+/* ---------- 结案明信片 ---------- */
+const PC_QUOTES = {
+  snow:    ['今日事，今日毕；','明日叶，明日扫。'],
+  leaf:    ['一叶一台账，','一扫一体面。'],
+  petal:   ['花开不报备，','花落要登记。'],
+  firefly: ['夜班有流萤，','巡查不孤单。']
+};
+const PC_WASH = {
+  snow:    ['#DCE3E8','#F2F1EA','雪'],
+  leaf:    ['#E4DCC8','#F1EAD9','叶'],
+  petal:   ['#E8DCD8','#F4ECE6','英'],
+  firefly: ['#D8DFD2','#EEF0E4','萤']
+};
+function loadImg(src){
+  return new Promise((res, rej)=>{
+    const im = new Image();
+    im.onload = ()=>res(im);
+    im.onerror = ()=>rej(new Error('图片加载失败'));
+    im.src = src;
+  });
+}
+function pcVertical(ctx, txt, x, y, size, lh){
+  ctx.textAlign = 'center';
+  [...txt].forEach((ch,i)=>ctx.fillText(ch, x, y + i*lh));
+}
+function drawPostcard(ctx, W, H, season, img, score){
+  const KAI = '"KaiTi","STKaiti","楷体","SimSun",serif';
+  const MONO = '"SFMono-Regular",Consolas,"Liberation Mono",monospace';
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = '#F7F5ED'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = '#D9D3C4'; ctx.lineWidth = 1;
+  ctx.strokeRect(16.5,16.5,W-33,H-33);
+  /* 左上季节签 */
+  ctx.strokeStyle = '#B9B29D';
+  ctx.strokeRect(42.5,42.5,178,54);
+  ctx.fillStyle = '#3A382F'; ctx.font = '26px ' + KAI; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(season.tag, 131.5, 70.5);
+  /* 主影像（或矢量兜底） */
+  const ix = 42, iy = 124, iw = 476, ih = 648;
+  if(img){
+    const r = Math.max(iw/img.width, ih/img.height);
+    const sw = iw/r, sh = ih/r;
+    ctx.drawImage(img, (img.width-sw)/2, (img.height-sh)/2, sw, sh, ix, iy, iw, ih);
+  }else{
+    const [c1, c2, big] = PC_WASH[season.fx] || PC_WASH.leaf;
+    const g = ctx.createLinearGradient(0, iy, 0, iy+ih);
+    g.addColorStop(0, c1); g.addColorStop(1, c2);
+    ctx.fillStyle = g; ctx.fillRect(ix, iy, iw, ih);
+    ctx.strokeStyle = 'rgba(27,27,24,.07)';
+    for(let x = ix - ih; x < ix + iw; x += 16){
+      ctx.beginPath(); ctx.moveTo(x, iy+ih); ctx.lineTo(x+ih, iy); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(27,27,24,.10)'; ctx.font = '170px ' + KAI;
+    ctx.fillText(big, ix+iw/2, iy+ih/2);
+  }
+  ctx.strokeStyle = '#B9B29D'; ctx.strokeRect(ix-.5, iy-.5, iw+1, ih+1);
+  /* 右侧竖排签语 */
+  const qw = 172, qx = W-42-qw, qy = 42, qh = 508;
+  ctx.fillStyle = '#F1EEE3'; ctx.fillRect(qx, qy, qw, qh);
+  ctx.strokeStyle = '#D9D3C4'; ctx.strokeRect(qx+.5, qy+.5, qw-1, qh-1);
+  const q = PC_QUOTES[season.fx] || PC_QUOTES.leaf;
+  ctx.fillStyle = '#2A2820'; ctx.font = '30px ' + KAI; ctx.textBaseline = 'alphabetic';
+  pcVertical(ctx, q[0], qx+qw-52, 108, 30, 47);
+  pcVertical(ctx, q[1], qx+52, 108, 30, 47);
+  /* 朱砂小印 */
+  ctx.save();
+  ctx.translate(qx+qw/2, qy+qh+64); ctx.rotate(-0.05);
+  ctx.strokeStyle = '#A83325'; ctx.lineWidth = 3;
+  ctx.strokeRect(-30, -30, 60, 60);
+  ctx.fillStyle = '#A83325'; ctx.font = '36px ' + KAI; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('园', 0, 2);
+  ctx.restore();
+  /* 底部档案条 */
+  const by = H-118, bh = 76;
+  ctx.fillStyle = '#E7E4D8'; ctx.fillRect(42, by, W-84, bh);
+  ctx.fillStyle = '#55534A'; ctx.font = '15px ' + MONO; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  ctx.fillText('GARDEN SEASONAL RECORD / ' + season.tag + ' · 影像档案', 58, by+30);
+  ctx.fillText('No.' + stamp + ' · 体面值 ' + score + ' 分 · 值班员 ' + gardenerTag(), 58, by+58);
+}
+async function makePostcard(){
+  const season = seasonNow(), score = dignity();
+  const W = 780, H = 1040;
+  const mk = () => {
+    const cv = document.createElement('canvas');
+    cv.width = W*2; cv.height = H*2;
+    const ctx = cv.getContext('2d');
+    ctx.scale(2,2);
+    return cv;
+  };
+  let img = null;
+  try{ img = await loadImg(season.img); }catch(e){}
+  let cv = mk();
+  drawPostcard(cv.getContext('2d'), W, H, season, img, score);
+  try{
+    return cv.toDataURL('image/png');
+  }catch(e){
+    /* file:// 下影像会永久污染画布，新建一块干净画布改用矢量版导出 */
+    cv = mk();
+    drawPostcard(cv.getContext('2d'), W, H, season, null, score);
+    return cv.toDataURL('image/png');
+  }
+}
+async function openPostcard(){
+  showToast('明信片装裱中……');
+  try{
+    cardURL = await makePostcard();
+    cardModalOpen = true; renderModal();
+  }catch(err){
+    showToast('明信片生成失败：' + err.message);
+  }
+}
+
+/* ---------- 视图：顶栏 / tab / 公告条 ---------- */
+function gardenerTag(){
+  const d = loadDuty();
+  return (d && d.gardenerId) ? d.gardenerId : '未登记';
+}
+function headHTML(){
+  const c = counts();
+  const tabs = [
+    ['orders','工单台', c.pending],
+    ['study','今日研习', taskProgress() + '/10'],
+    ['divine','园林问签', ''],
+    ['roster','值班表', ''],
+    ['notices','系统公告', NOTICES.length],
+    ['concept','概念说明', '']
+  ];
+  return '<header class="site-head">'
+    + '<div class="topbar">'
+      + '<div class="brand">'
+        + '<div class="brand-mark" aria-hidden="true">园</div>'
+        + '<div><div class="brand-zh">园丁后台</div><div class="brand-en">园林管理处 · 内部维护系统</div></div>'
+        + '<span class="v">v2.0</span>'
+      + '</div>'
+      + '<div class="head-meta">'
+        + '<div class="head-cell"><small>当前值班</small><b>'+currentShift+' · 第 3 号岗</b></div>'
+        + '<div class="head-cell"><small>值班员</small><b>'+esc(gardenerTag())+'</b></div>'
+        + '<div class="head-cell"><small>台账日期</small><b class="mono">'+dateText+' &nbsp;'+weekText+'</b></div>'
+        + '<div class="head-cell head-score" title="体面值按已结案工单权重计算，处置中不计入"><small>体面值</small><b>'+dignity()+'</b></div>'
+        + '<button class="iconbtn iconbtn--outline" data-act="ai-open" title="AI 参谋设置" aria-label="AI 参谋设置">⚙</button>'
+        + '<button class="iconbtn iconbtn--outline" data-act="reset-open" title="重置本班进度" aria-label="重置本班进度">↺</button>'
+        + '<button class="head-signout" data-act="signout" title="签退并返回值班登记页">签退</button>'
+      + '</div>'
+    + '</div>'
+    + '<nav class="tabbar" aria-label="主导航">'
+      + tabs.map(t => '<button class="tab'+(state.tab===t[0]?' is-on':'')+'" data-act="tab" data-tab="'+t[0]+'">'+t[1]+(t[2]!==''?'<span class="n">'+t[2]+'</span>':'')+'</button>').join('')
+    + '</nav>'
+  + '</header>';
+}
+function tickerHTML(){
+  return '<div class="notice-strip">'
+    + '<span class="tag tag--solid">系统公告</span>'
+    + '<div class="txt"><b>'+pad2(noticeIdx+1)+'</b>'+esc(TICKER[noticeIdx])+'</div>'
+    + '<span class="notice-idx">'+pad2(noticeIdx+1)+' / '+pad2(TICKER.length)+'</span>'
+    + '<div class="notice-nav"><button data-act="tick-prev" aria-label="上一条">‹</button><button data-act="tick-next" aria-label="下一条">›</button></div>'
+  + '</div>';
+}
+
+/* ---------- 视图：左栏仪表 ---------- */
+function railHTML(){
+  const c = counts(), score = dignity();
+  const zones = {};
+  WORK_ORDERS.forEach(w=>{
+    if(!zones[w.zone]) zones[w.zone] = { total:0, done:0 };
+    zones[w.zone].total++;
+    if(st(w.id)==='done') zones[w.zone].done++;
+  });
+  const zoneRows = Object.keys(zones).map(z=>{
+    const v = zones[z], pct = Math.round(v.done/v.total*100);
+    return '<div class="zone-row"><span class="nm">'+esc(z)+'</span><span class="ct">'+v.done+' / '+v.total+'</span>'
+      + '<div class="zbar"><i style="width:'+pct+'%"></i></div></div>';
+  }).join('');
+  const logs = state.log.slice(-5).reverse().map(l=>'<li><time>'+esc(l.t)+'</time><span>'+esc(l.text)+'</span></li>').join('');
+  const season = seasonNow();
+
+  return '<aside class="rail">'
+    + '<div class="card"><div class="card-hd"><h3>体面值 / DIGNITY INDEX</h3><span class="micro">实时</span></div><div class="card-bd">'
+      + '<div class="score-num"><strong>'+score+'</strong><span>/ 100 分</span></div>'
+      + '<div class="gauge" role="img" aria-label="体面值 '+score+' 分">'
+        + Array.from({length:20},(_,i)=>'<i class="'+(i < Math.round(score/5) ? 'on':'')+'"></i>').join('')
+        + '<span class="mark" title="考核线 90 分"></span></div>'
+      + '<div class="gauge-lbl"><span>0</span><span class="line">考核线 90</span><span>100</span></div>'
+      + '<div class="gauge-note">当前评级：<b>'+grade(score)+'</b><br><span style="font-size:11px;color:var(--ink-3)">仅已结案工单计分，处置中不计入。</span></div>'
+    + '</div></div>'
+
+    + '<div class="card"><div class="card-hd"><h3>本班概览 / SHIFT</h3><span class="micro">BATCH '+stamp+'</span></div>'
+      + '<div class="stat-grid">'
+        + '<div class="st is-red"><b>'+c.pending+'</b><small>待处置</small></div>'
+        + '<div class="st is-blue"><b>'+c.doing+'</b><small>处置中</small></div>'
+        + '<div class="st is-moss"><b>'+c.done+'</b><small>已结案</small></div>'
+        + '<div class="st"><b>'+c.total+'</b><small>工单总数</small></div>'
+      + '</div>'
+    + '</div>'
+
+    + '<div class="card"><div class="card-hd"><h3>季节物候 / SEASON</h3><span class="micro">'+season.tag+'</span></div>'
+      + '<div class="stat-grid">'
+        + '<div class="st is-moss"><b>'+esc(extra.leaves)+'</b><small>拾起'+season.fxLabel+'</small></div>'
+        + '<div class="st is-blue"><b>'+(taskProgress())+'</b><small>今日研习</small></div>'
+      + '</div>'
+      + '<div class="card-bd" style="padding-top:8px;padding-bottom:8px;font-size:11.5px;color:var(--ink-3)">屏幕上飘着的'+season.fxLabel+'可以点。拾起来不算工作量，但算心情。</div>'
+    + '</div>'
+
+    + '<div class="card"><div class="card-hd"><h3>分区台账 / ZONE LEDGER</h3><span class="micro">已结 / 总数</span></div><div class="card-bd" style="padding-top:6px;padding-bottom:6px">'+zoneRows+'</div></div>'
+
+    + '<div class="card"><div class="card-hd"><h3>操作日志 / ACTIVITY</h3><span class="micro">最近 5 条</span></div><div class="card-bd" style="padding-top:4px;padding-bottom:4px"><ul class="log-list">'+logs+'</ul></div></div>'
+  + '</aside>';
+}
+
+/* ---------- 视图：工单台 ---------- */
+function statusSeal(s, w){
+  const fx = (stampFx === w.id && s === 'done') ? ' stamp-fx' : '';
+  if(s==='doing') return '<span class="seal seal--doing">处置中</span>';
+  if(s==='done')  return '<span class="seal seal--done'+fx+'">已结案</span>';
+  return '<span class="seal seal--pending">待处置</span>';
+}
+function prioTag(p){
+  return p==='急' ? '<span class="tag tag--urgent">急件</span>'
+       : p==='缓' ? '<span class="tag tag--plain">缓办</span>'
+       : '<span class="tag tag--blue">常规</span>';
+}
+function orderHTML(w, i){
+  const s = st(w.id);
+  const open = openDetail === w.id;
+  let actions = '';
+  if(s==='pending'){
+    actions = '<button class="btn btn--primary btn--sm" data-act="accept" data-id="'+w.id+'">接单处置 →</button>';
+  }else if(s==='doing'){
+    actions = '<button class="btn btn--blue btn--sm" data-act="finish" data-id="'+w.id+'">结案归档 ✓</button>'
+            + '<button class="btn btn--ghost btn--sm" data-act="return" data-id="'+w.id+'">退回待办</button>';
+  }else{
+    actions = '<button class="btn btn--ghost btn--sm" data-act="reopen" data-id="'+w.id+'">撤销结案</button>';
+  }
+  actions = '<button class="btn btn--sm" data-act="detail" data-id="'+w.id+'">'+(open?'收起详情':'查看详情')+'</button>' + actions;
+
+  const isFb = failedPhotos.has(w.photo);
+  const thumbInner = isFb
+    ? surveySVG(w.motif, i) + '<span class="thumb-tag">勘查图 '+pad2(i+1)+'</span>'
+    : '<img src="'+w.photo+'" alt="'+esc(w.title)+' 现场影像" referrerpolicy="no-referrer" data-motif="'+w.motif+'" data-idx="'+i+'">'
+      + '<span class="thumb-tag">现场影像 '+pad2(i+1)+'</span>';
+
+  return '<article class="order s-'+s+'" data-order="'+w.id+'">'
+    + '<div class="thumb'+(isFb?' is-fallback':'')+'" data-act="thumb" data-id="'+w.id+'" title="取证影像，点击仅作说明">'
+      + thumbInner
+    + '</div>'
+    + '<div class="o-body">'
+      + '<div class="o-head"><span class="o-id">'+dispNo(w)+'</span>'
+        + '<span class="tag tag--blue">'+esc(w.zone)+'</span><span class="tag">'+esc(w.cat)+'</span>'+prioTag(w.prio)+'</div>'
+      + '<h3 class="o-title">'+esc(w.title)+'</h3>'
+      + '<div class="o-meta">报案 '+esc(w.by)+' · '+w.at+' 受理 &nbsp;|&nbsp; 时限 '+esc(w.due)+' &nbsp;|&nbsp; 权重 '+w.weight+'</div>'
+      + '<p class="o-desc">'+esc(w.desc)+'</p>'
+      + (open ? '<div class="detail"><dl>'
+          + '<dt>情况说明</dt><dd>'+esc(w.desc)+'</dd>'
+          + '<dt>处置意见</dt><dd class="advice">'+esc(w.advice)+'</dd>'
+          + '<dt>影像备注</dt><dd>'+esc(w.imgNote)+'</dd>'
+          + '<dt>编号 / 状态</dt><dd class="mono">'+dispNo(w)+' · '+(s==='done'?'已结案':s==='doing'?'处置中':'待处置')+'</dd>'
+        + '</dl></div>' : '')
+      + '<div class="o-actions">'+actions+'</div>'
+    + '</div>'
+    + '<div class="o-side">'+statusSeal(s, w)+'<div class="wt">NO. '+w.no+'<br>体面权重 +'+w.weight+'</div></div>'
+  + '</article>';
+}
+function listHTML(){
+  const list = visibleOrders();
+  const c = counts();
+  let body;
+  if(!list.length){
+    body = '<div class="empty"><b>查无此单</b>当前筛选条件下没有工单。可清空搜索词或切回「全部」。</div>';
+  }else{
+    body = list.map(w => orderHTML(w, WORK_ORDERS.indexOf(w))).join('');
+  }
+  let handover = '';
+  if(c.done === c.total){
+    handover = '<div class="handover"><h3>本班工单已全部结案</h3>'
+      + '<p>体面值 '+dignity()+' 分，评级「'+grade(dignity())+'」。按《值班交班办法》，可打印交班单存档；也可生成一张今日结案明信片，发给关心这座园子的人。</p>'
+      + '<div style="display:flex;gap:10px;flex-wrap:wrap">'
+      + '<button class="btn btn--primary btn--sm" data-act="card-open">生成结案明信片 ✉</button>'
+      + '<button class="btn btn--sm" data-act="print">打印交班单 ↗</button>'
+      + '</div></div>';
+  }
+  return '<div class="micro" style="margin-bottom:8px">共 '+list.length+' 条结果 / 本班 '+c.total+' 张工单 · 按受理时间排序</div>' + body + handover;
+}
+function ordersHTML(){
+  const seg = [['all','全部'],['pending','待处置'],['doing','处置中'],['done','已结案']];
+  return '<section class="maincol">'
+    + '<div class="sec-hd"><div><h2>工单台</h2><p>本班派发工单 · 接单 → 处置 → 结案归档，全过程留痕</p></div>'
+      + '<span class="side">WORK ORDER DESK / '+stamp+'</span></div>'
+    + '<div class="filters">'
+      + '<div class="segment">'+seg.map(s=>'<button class="'+(state.filter===s[0]?'is-on':'')+'" data-act="filter" data-filter="'+s[0]+'">'+s[1]+'</button>').join('')+'</div>'
+      + '<span class="sep"></span>'
+      + '<input type="search" id="search" placeholder="搜索编号 / 关键词 / 片区" value="'+esc(query)+'" aria-label="搜索工单">'
+      + '<select id="prio" aria-label="按优先级筛选"><option value="all">全部优先级</option>'
+        + '<option value="急"'+(prio==='急'?' selected':'')+'>急件</option>'
+        + '<option value="常"'+(prio==='常'?' selected':'')+'>常规</option>'
+        + '<option value="缓"'+(prio==='缓'?' selected':'')+'>缓办</option></select>'
+      + '<span class="spacer"></span><span class="micro">仅本机存档</span>'
+    + '</div>'
+    + '<div id="list-wrap">'+listHTML()+'</div>'
+  + '</section>';
+}
+
+/* ---------- 视图：今日研习 ---------- */
+function studyHTML(){
+  const t = todayTasks();
+  const qi = qianIdx();
+  const k = KNOWLEDGE[qi];
+  const collected = inCollection(qi);
+  const done = t.done.filter(x=>x>=0 && x<t.items.length).length;
+  const pct = Math.round(done / t.items.length * 100);
+  const jil = extra.collection.slice().reverse().map(x=>{
+    const kk = KNOWLEDGE[x.i];
+    if(!kk) return '';
+    return '<li><span class="tag tag--blue">'+esc(kk.c)+'</span><b>'+esc(kk.t)+'</b><span style="color:var(--ink-3)">· '+esc(x.date)+'</span>'
+      + '<button class="rm" data-act="jil-remove" data-i="'+x.i+'">移出</button></li>';
+  }).join('');
+
+  return '<section class="maincol">'
+    + '<div class="sec-hd"><div><h2>今日研习</h2><p>碎片时间了解园林 · 每日一签 + 十条任务，完成情况不入考核</p></div>'
+      + '<span class="side">DAILY STUDY / '+stamp+'</span></div>'
+
+    + '<div class="qian">'
+      + '<span class="q-seal" aria-hidden="true">知</span>'
+      + '<span class="q-cat">NO.'+pad2(qi+1)+' · '+esc(k.c)+'</span>'
+      + '<h4>'+esc(k.t)+'</h4>'
+      + '<p>'+esc(k.d)+'</p>'
+      + '<div class="q-actions">'
+        + '<button class="btn btn--sm" data-act="qian-next">换一条 ⇄</button>'
+        + '<button class="btn btn--sm '+(collected?'':'btn--primary')+'" data-act="qian-collect" data-i="'+qi+'">'+(collected?'已在杂录 ✓':'收进杂录')+'</button>'
+        + '<span class="micro" style="align-self:center;margin-left:auto">杂录 '+extra.collection.length+' 条</span>'
+      + '</div>'
+    + '</div>'
+
+    + '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>今日研习任务 / 10 条</h3>'
+      + '<span class="ai-badge '+(t.src==='ai'?'on':'')+'">'+(t.src==='ai'?'AI 参谋派发':'本地任务库')+'</span></div>'
+      + '<div class="card-bd" style="padding-top:10px">'
+        + '<div class="tprog" style="margin-bottom:8px"><span>'+done+' / '+t.items.length+'</span><span class="bar"><i style="width:'+pct+'%"></i></span><span>'+pct+'%</span></div>'
+        + t.items.map((x,n)=>'<div class="task-item'+(t.done.includes(n)?' done':'')+'">'
+          + '<input type="checkbox" data-act="task-toggle" data-n="'+n+'"'+(t.done.includes(n)?' checked':'')+' aria-label="完成 '+esc(x.title)+'">'
+          + '<div><div class="t-title">'+esc(x.title)+'<span class="tag tag--moss t-cat">'+esc(x.cat)+'</span></div>'
+          + '<div class="t-note">'+esc(x.note)+'</div></div>'
+        + '</div>').join('')
+        + '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">'
+          + (aiReady()
+            ? '<button class="btn btn--blue btn--sm" data-act="ai-generate">'+(aiGenBusy?'AI 参谋拟定中…':'让 AI 参谋重新派发 ⇄')+'</button>'
+            : '<button class="btn btn--primary btn--sm" data-act="ai-open">⚙ 配置 AI 参谋（可选）</button>')
+          + '<span class="micro" style="align-self:center">任务按日期缓存，完成勾选次日作废</span>'
+        + '</div>'
+      + '</div>'
+    + '</div>'
+
+    + '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>杂录 / COLLECTION</h3><span class="micro">'+extra.collection.length+' 条</span></div>'
+      + '<div class="card-bd" style="padding-top:6px;padding-bottom:6px">'
+      + (jil || '<div style="font-size:12px;color:var(--ink-3);padding:6px 0">杂录为空。遇到想留下的知识签，按「收进杂录」——本系统唯一的收藏功能，请谨慎使用。</div>')
+      + '</div></div>'
+  + '</section>';
+}
+
+/* ---------- 视图：值班表 ---------- */
+function rosterHTML(){
+  const rows = SHIFTS.map((s,i)=>{
+    const status = i===shiftIdx ? '当前值班' : (i<shiftIdx ? '已交班' : '待接班');
+    const tag = i===shiftIdx ? '<span class="tag tag--blue">'+status+'</span>'
+              : i<shiftIdx ? '<span class="tag tag--moss">'+status+'</span>'
+              : '<span class="tag tag--plain">'+status+'</span>';
+    return '<tr class="'+(i===shiftIdx?'is-current':'')+'"><td><b>'+s.code+'</b></td><td class="mono">'+s.time+'</td>'
+      + '<td>'+s.person+'</td><td>'+s.zone+'</td><td class="mono">'+s.no+'</td><td>'+tag+'</td></tr>';
+  }).join('');
+  return '<section class="maincol">'
+    + '<div class="sec-hd"><div><h2>值班表</h2><p>三班轮换 · 当前时间判定为 '+currentShift+'</p></div><span class="side">DUTY ROSTER / 第 3 号岗</span></div>'
+    + '<div class="table-wrap"><table class="grid"><thead><tr><th>班次</th><th>时段</th><th>值班人</th><th>负责片区</th><th>工号</th><th>状态</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    + '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>值班打卡 / ATTENDANCE</h3><span class="micro">本机档案</span></div>'
+      + '<div class="stat-grid">'
+        + '<div class="st is-blue"><b>'+extra.days.length+'</b><small>累计值班（天）</small></div>'
+        + '<div class="st is-moss"><b>'+dutyStreak()+'</b><small>连续值班（天）</small></div>'
+        + '<div class="st is-red"><b>'+extra.doneCount+'</b><small>累计结案（单）</small></div>'
+        + '<div class="st"><b>'+extra.collection.length+'</b><small>杂录收藏（条）</small></div>'
+      + '</div>'
+    + '</div>'
+    + '<div class="two-col" style="margin-top:14px">'
+      + '<div class="card"><div class="card-hd"><h3>值班须知 / STANDING RULES</h3><span class="micro">共 '+RULES.length+' 条</span></div><div class="card-bd"><ol class="rule-list">'+RULES.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ol></div></div>'
+      + '<div class="card"><div class="card-hd"><h3>交接说明 / HANDOVER NOTE</h3><span class="micro">存档</span></div><div class="card-bd">'
+        + '<p>交班以工单状态为准，不以口头说明为准。未结案工单自动转入下一班「待处置」队列，不重复派号。</p>'
+        + '<p>夜班时段系统仅记录，不派发新工单；自动巡查结果于次日 06:00 由甲班复核后录入。</p>'
+        + '<p style="margin-bottom:0;color:var(--ink-3);font-size:12px">本表为演示数据，人员与工号均为虚构。</p>'
+      + '</div></div>'
+    + '</div>'
+  + '</section>';
+}
+
+/* ---------- 视图：系统公告 ---------- */
+function noticesHTML(){
+  const items = NOTICES.map(n=>'<article class="notice-item '+n.cls+'">'
+    + '<div class="nh"><span class="nid">'+n.id+'</span>'
+      + '<span class="tag '+(n.level==='重要'?'tag--red':n.level==='重申'?'tag--blue':'')+'">'+n.level+'</span>'
+      + '<span class="micro" style="margin-left:auto">'+dateText+'</span></div>'
+    + '<h4>'+esc(n.title)+'</h4><p>'+esc(n.body)+'</p>'
+    + '<div class="nf">发布单位：'+n.unit+' &nbsp;·&nbsp; 张贴范围：内部 &nbsp;·&nbsp; 长期有效</div>'
+  + '</article>').join('');
+  return '<section class="maincol">'
+    + '<div class="sec-hd"><div><h2>系统公告</h2><p>管理处下发文件 · 按编号顺序张贴，不作轮播</p></div><span class="side">BULLETIN / '+NOTICES.length+' 件</span></div>'
+    + items
+  + '</section>';
+}
+
+/* ---------- 视图：概念说明 ---------- */
+function conceptHTML(){
+  const sw = [
+    ['#F4F1E9','米白底','页面底色 / 纸面'],['#1B1B18','墨黑','正文 / 主按钮'],
+    ['#2C5B96','工程蓝','标签 / 编号 / 图纸'],['#A83325','朱砂红','印章式状态章'],
+    ['#5A6B4B','苔绿','完成态 / 辅助'],['#D9D3C4','界线','卡片描边 / 分隔']
+  ];
+  return '<section class="maincol">'
+    + '<div class="sec-hd"><div><h2>概念说明</h2><p>一页讲清设计意图、信息架构与操作路径</p></div><span class="side">DESIGN NOTE / 课程作业</span></div>'
+    + '<div class="concept-lead"><div class="micro">CONCEPT / 核心概念</div>'
+      + '<h3>别人做游客视角的园林展示页，<br>这里做园林管理处的内部维护后台。</h3>'
+      + '<p>你不是来游览的，你是今天值班的园丁。网站不供观赏，只供值班：处理工单、维持园林的「体面」。风景在这里被拆成编号、时限、图斑边界和处置意见。</p>'
+      + '<div class="lead-seal">内部使用</div></div>'
+
+    + '<div class="two-col">'
+      + '<div class="card concept-block"><h4>01 / 核心反差怎么落地</h4><ul>'
+        + '<li><b>题材 vs 界面：</b>中式园林局部摄影被压成 118px 的取证缩略图，外面套的是工单编号、受理时间、时限、状态章和按钮；点击只提示「不提供放大浏览」。</li>'
+        + '<li><b>语体 vs 场景：</b>「超出批准范围 8%」「按图斑边界回修」「以疑似重复计数结案」——风景被翻译成行政语言。</li>'
+        + '<li><b>状态 vs 审美：</b>系统从不评价美不美，只计算「体面值」，并画出 90 分考核线。</li>'
+        + '<li><b>幽默的分寸：</b>笑点全部藏在公文格式里（像猫的太湖石、未终局的棋子、三度驳回的说明牌），没有弹幕、没有梗图、没有诗词。</li>'
+      + '</ul></div>'
+      + '<div class="card concept-block"><h4>02 / 信息架构</h4>'
+        + '<p>值日簿（登记层）→ 顶部品牌栏 → 五个顶部 tab：工单台 / 今日研习 / 值班表 / 系统公告 / 概念说明。不做侧边导航、不做国风滚动长页。</p>'
+        + '<p><b>左栏（常驻仪表）：</b>体面值仪表 + 本班概览 + 季节物候 + 分区台账 + 操作日志，切换 tab 也不消失。</p>'
+        + '<p><b>右栏（主工作区）：</b>工单台为默认页；「今日研习」承载碎片时间的园林知识：每日一签 + 十条任务（AI 可选派发）；其余为只读分区。</p>'
+        + '<p style="margin:0"><b>视觉秩序：</b>1px 细线、直角小圆角、等宽编号、密集元信息——后台的密度，而不是展板的留白。</p>'
+      + '</div>'
+    + '</div>'
+
+    + '<div class="two-col" style="margin-top:14px">'
+      + '<div class="card concept-block"><h4>03 / 交互与数据</h4><ul>'
+        + '<li><b>状态机：</b>待处置 → 接单处置 → 处置中 → 结案归档；支持「退回待办」与「撤销结案」，方便课堂反复演示。</li>'
+        + '<li><b>体面值：</b>基准 58 分，按已结案工单权重线性加到 100 分；结案有落章动画，达标只提示一次。</li>'
+        + '<li><b>今日研习：</b>每日知识签可收进「杂录」；十条任务默认由本地任务库按日期抽取，配置任一 OpenAI 兼容服务（DeepSeek / 智谱 / Kimi / OpenAI）后可改由 AI 派发。API Key 仅存本机。</li>'
+        + '<li><b>季节系统：</b>值日簿与飘落粒子随月份换季（冬 = 11—2 月）；落叶、落雪、落英、流萤皆可点击拾起。</li>'
+        + '<li><b>打卡：</b>登记后按日打卡，值班表可见累计与连续天数；拾叶数与研习完成数一并入档。</li>'
+        + '<li><b>存档：</b>三份 localStorage——本班进度（可重置）、值日簿登记、跨班档案；刷新不丢，不上传任何服务器。</li>'
+        + '<li><b>离线兜底：</b>外部照片加载失败时，自动替换为内联 SVG「现场勘查示意图」，断网也能演示。</li>'
+      + '</ul></div>'
+      + '<div class="card concept-block"><h4>04 / 视觉规范</h4><div class="swatches">'
+        + sw.map(s=>'<div class="sw"><i style="background:'+s[0]+'"></i><div><b>'+s[1]+' <span class="mono" style="font-weight:400;color:var(--ink-3)">'+s[0]+'</span></b><small>'+s[2]+'</small></div></div>').join('')
+      + '</div><p style="margin-top:12px;margin-bottom:0">朱砂状态章用宋体 + 双框 + 轻微旋转，模拟盖章；导航与抬头用仿宋；值日簿用楷体。工程蓝只用于标签与编号，不做大面积色块。</p></div>'
+    + '</div>'
+
+    + '<div class="two-col" style="margin-top:14px">'
+      + '<div class="card concept-block"><h4>05 / 设计边界（刻意不做）</h4><ul>'
+        + '<li>不堆诗词、不用书法字、不做水墨大背景；</li>'
+        + '<li>不做滚动式游览、不设景点介绍、不放「立即预约」；</li>'
+        + '<li>不登录真实账号、不接后端、不用任何框架；</li>'
+        + '<li>不放大照片、不做灯箱，避免滑回旅游网站感。</li>'
+      + '</ul><p style="margin-top:10px;margin-bottom:0;font-size:12px;color:var(--ink-3)">技术：单文件 HTML，原生 CSS / JS，localStorage 存档，响应式（桌面双栏 / 平板两列 / 手机堆叠）。</p></div>'
+      + '<div class="card concept-block"><h4>06 / 30 秒演示路径</h4>'
+        + '<div class="step"><em>1</em><div>值日簿登记派号 → 进入后台，指出左栏「体面值 58」与朱砂章——先意识到这是后台，不是展馆。</div></div>'
+        + '<div class="step"><em>2</em><div>点开 GD-…-004「太湖石像一只猫」的详情，读处置意见「维持现状，纳入观察」——概念与笑点同时到位。</div></div>'
+        + '<div class="step"><em>3</em><div>结案几单看体面值上涨与落章动画；切「今日研习」抽一条知识签收进杂录；顺手点一片飘落的叶或雪。</div></div>'
+        + '<div class="step"><em>4</em><div>刷新证明进度还在；点 ↺ 重置本班；缩到手机宽度展示响应式。</div></div>'
+      + '</div>'
+    + '</div>'
+
+    + '<div class="card concept-block" style="margin-top:14px"><h4>07 / 素材与说明</h4>'
+      + '<p>工单缩略图引用 Wikimedia Commons 公开园林影像，仅用于演示，不构成对任何实景园林的记录。页面底色为纯 CSS 米黄色（未使用任何第三方纹理图）；四季背景图来自标注「可商用」的公开分享素材。全部文案、人员、编号、「体面值」考核办法均为虚构。</p>'
+      + '<p style="margin:0;font-size:12px;color:var(--ink-3)">AI 参谋为可选功能：调用用户自配的 OpenAI 兼容接口，Key 仅存于本机浏览器，代码不含任何硬编码密钥；未配置时一切功能照常可用。</p>'
+    + '</div>'
+  + '</section>';
+}
+
+/* ---------- 总渲染 ---------- */
+function footHTML(){
+  const season = seasonNow();
+  return '<footer class="site-foot"><span>园丁后台 / GARDEN OPERATIONS · 内部维护系统 v2.0 · 开源演示</span>'
+    + '<span>当前季节 '+season.tag+' · 本机浏览器存档 · 无账号 · 无后端 &nbsp;|&nbsp; '+stamp+'</span></footer>';
+}
+function contentHTML(){
+  if(state.tab==='roster') return rosterHTML();
+  if(state.tab==='notices') return noticesHTML();
+  if(state.tab==='concept') return conceptHTML();
+  if(state.tab==='study') return studyHTML();
+  if(state.tab==='divine') return divineHTML();
+  return ordersHTML();
+}
+function rehab(){
+  app.innerHTML = headHTML() + tickerHTML()
+    + '<main class="layout">' + railHTML() + contentHTML() + '</main>'
+    + footHTML();
+  attachImgFallbacks();
+  renderModal();
+}
+function renderList(){
+  const wrap = document.getElementById('list-wrap');
+  if(wrap){ wrap.innerHTML = listHTML(); attachImgFallbacks(); }
+}
+function renderModal(){
+  if(aiModalOpen){
+    const d = aiDraft || {};
+    const prov = AI_PROVIDERS[d.provider] || AI_PROVIDERS.custom;
+    const opts = Object.keys(AI_PROVIDERS).map(k=>'<option value="'+k+'"'+(d.provider===k?' selected':'')+'>'+AI_PROVIDERS[k].name+'</option>').join('');
+    const modelList = (d.provider==='custom' ? (d.model?[d.model]:[]) : prov.models);
+    modalRoot.innerHTML = '<div class="modal-mask" data-act="ai-close"><div class="modal modal--wide" role="dialog" aria-modal="true" aria-label="AI 参谋设置" data-stop="1">'
+      + '<div class="mh">AI 参谋设置（可选）</div>'
+      + '<div class="mb">'
+        + '<div class="frow"><label for="ai-provider">服务商</label><select id="ai-provider">'+opts+'</select>'
+          + '<div class="fnote">接口均为 OpenAI 兼容格式；Key 仅保存在本机浏览器 localStorage，不上传给任何第三方（目标服务商除外）。</div></div>'
+        + '<div class="frow"><label for="ai-base">接口地址 Base URL</label><input id="ai-base" type="text" value="'+esc(d.base||'')+'" placeholder="https://…/v1"></div>'
+        + '<div class="frow"><label for="ai-key">API Key</label><input id="ai-key" type="password" value="'+esc(d.key||'')+'" placeholder="sk-…" autocomplete="off"></div>'
+        + '<div class="frow"><label for="ai-model">模型</label><input id="ai-model" type="text" value="'+esc(d.model||'')+'" list="ai-models" placeholder="'+esc((prov.models[0]||'模型名'))+'">'
+          + '<datalist id="ai-models">'+modelList.map(m=>'<option value="'+esc(m)+'">').join('')+'</datalist>'
+          + '<div class="fnote">配置后，「今日研习」的十条任务可由 AI 每日派发；未配置时使用本地任务库，功能不受影响。</div></div>'
+        + (aiTesting ? '<div class="frow" style="margin-bottom:0;color:var(--blue)">连通测试中…</div>' : '')
+      + '</div>'
+      + '<div class="mf"><button class="btn" data-act="ai-close">关闭</button>'
+        + '<button class="btn" data-act="ai-test">'+(aiTesting?'测试中…':'测试连通')+'</button>'
+        + '<button class="btn '+(aiReady()?'btn--primary':'btn--blue')+'" data-act="ai-save">保存设置</button></div>'
+    + '</div></div>';
+    return;
+  }
+  if(cardModalOpen){
+    modalRoot.innerHTML = '<div class="modal-mask" data-act="card-close"><div class="modal" role="dialog" aria-modal="true" aria-label="结案明信片" data-stop="1">'
+      + '<div class="mh">结案明信片 · No.'+stamp+'</div>'
+      + '<div class="mb"><img class="postcard-view" src="'+cardURL+'" alt="结案明信片：'+seasonNow().tag+' 影像档案">'
+        + '<div class="fnote" style="margin-top:10px">已按台账日期自动落款。保存为图片后可发朋友圈、群聊或打印寄出——宣传科对此乐见其成。</div></div>'
+      + '<div class="mf"><button class="btn" data-act="card-close">关闭</button>'
+        + '<a class="btn btn--primary" download="园丁后台结案明信片-'+stamp+'.png" href="'+cardURL+'">保存图片 ↓</a></div>'
+    + '</div></div>';
+    return;
+  }
+  if(!confirmReset){ modalRoot.innerHTML=''; return; }
+  modalRoot.innerHTML = '<div class="modal-mask" data-act="reset-cancel"><div class="modal" role="dialog" aria-modal="true" aria-label="重置本班进度" data-stop="1">'
+    + '<div class="mh">重置本班进度</div>'
+    + '<div class="mb">将清空本机的工单状态与操作日志，恢复为开班时的 10 张待处置工单。值班打卡、杂录与研习记录不受影响。此操作只影响当前浏览器，不可撤销。</div>'
+    + '<div class="mf"><button class="btn" data-act="reset-cancel">取消</button><button class="btn btn--primary" data-act="reset-confirm">确认重置</button></div>'
+  + '</div></div>';
+}
+function attachImgFallbacks(){
+  app.querySelectorAll('.thumb img').forEach(img=>{
+    if(img.dataset.bound === '1') return;
+    img.dataset.bound = '1';
+    const fail = () => {
+      const box = img.closest('.thumb');
+      if(!box || box.classList.contains('is-fallback')) return;
+      const wo = WORK_ORDERS.find(x => x.id === box.dataset.id);
+      failedPhotos.add(wo ? wo.photo : img.src);
+      box.classList.add('is-fallback');
+      box.innerHTML = surveySVG(img.dataset.motif, Number(img.dataset.idx) || 0);
+      const t = document.createElement('span');
+      t.className = 'thumb-tag';
+      t.textContent = '勘查图 ' + pad2((Number(img.dataset.idx)||0)+1);
+      box.appendChild(t);
+    };
+    img.addEventListener('error', fail);
+    if(img.complete && img.naturalWidth === 0) fail();
+    // 网络挂起时 6 秒后也走兜底，避免演示现场出现空白缩略图
+    setTimeout(() => { if(!img.complete || img.naturalWidth === 0) fail(); }, 6000);
+  });
+}
+function showToast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toastEl.classList.remove('show'), 2600);
+}
+function printHandover(){
+  const rows = WORK_ORDERS.map(w=>'<tr><td>'+dispNo(w)+'</td><td>'+esc(w.zone)+'</td><td>'+esc(w.title)+'</td><td>已结案</td></tr>').join('');
+  document.getElementById('print-sheet').innerHTML = '<h1>园丁后台 · 值班交班单</h1>'
+    + '<p>台账日期：'+dateText+' '+weekText+' &nbsp;|&nbsp; 班次：'+currentShift+' &nbsp;|&nbsp; 岗位：第 3 号岗</p>'
+    + '<p>本班工单 10 张，已结案 10 张，未结案 0 张。体面值 '+dignity()+' 分，评级「'+grade(dignity())+'」。</p>'
+    + '<table><thead><tr><th>工单编号</th><th>片区</th><th>事项</th><th>状态</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    + '<p>交班人：＿＿＿＿＿＿ &nbsp;&nbsp; 接班人：＿＿＿＿＿＿ &nbsp;&nbsp; 时间：＿＿＿＿＿＿</p>'
+    + '<p style="color:#666">本单由演示系统生成，不含照片，仅作台账样式示例。</p>';
+  window.print();
+}
+
+/* ---------- 值日簿（gate）初始化 ---------- */
+function openGate(){ gateEl.classList.remove('gate-off'); }
+function closeGate(){ gateEl.classList.add('gate-off'); }
+function rollId(){ return 'YD-' + (100 + Math.floor(Math.random()*9000)); }
+function initGate(){
+  const season = seasonNow();
+  const seed = seedOf(todayStr);
+  const img = document.getElementById('seasonImg');
+  img.src = season.img;
+  img.onerror = function(){ this.style.display='none'; };
+  document.getElementById('seasonTag').textContent = season.tag;
+  document.getElementById('seasonCap').textContent = 'GARDEN SEASONAL RECORD / '+season.tag+' · 影像档案 No.'+stamp;
+  document.getElementById('mDate').textContent = todayStr + ' · ' + weekText;
+  document.getElementById('mWeather').textContent  = WEATHERS[seed % WEATHERS.length];
+  document.getElementById('mHumidity').textContent = (55 + seed % 35) + '%';
+  document.getElementById('mWind').textContent     = WINDS[(seed >> 3) % WINDS.length];
+  const d = loadDuty();
+  if(d && d.gardenerId) document.getElementById('gardenerId').value = d.gardenerId;
+  if(isRegistered()) closeGate(); else openGate();
+}
+function startDuty(){
+  const input = document.getElementById('gardenerId');
+  const id = input.value.trim() || rollId();
+  if(!input.value.trim()) input.value = id;
+  try{
+    localStorage.setItem(DUTY_KEY, JSON.stringify({
+      gardenerId: id,
+      date: todayStr,
+      weather: document.getElementById('mWeather').textContent,
+      humidity: document.getElementById('mHumidity').textContent,
+      wind: document.getElementById('mWind').textContent,
+      startedAt: new Date().toISOString()
+    }));
+  }catch(e){}
+  markToday();
+  closeGate();
+  rehab();
+  showToast('已登记入册：' + id + ' · 今日打卡完成');
+}
+
+/* ---------- 季节粒子 ---------- */
+function startFx(){
+  const box = document.getElementById('fx');
+  if(!box || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const season = seasonNow();
+  const N = season.fx === 'snow' ? 18 : 13;
+  let html = '';
+  for(let i=0;i<N;i++){
+    html += '<button class="fx-i fx-'+season.fx+'" data-act="fx-pick" aria-label="拾起'+season.fxLabel+'" tabindex="-1"'
+      + ' style="left:'+(2+Math.random()*96).toFixed(1)+'%;animation-duration:'+(9+Math.random()*9).toFixed(1)+'s;'
+      + 'animation-delay:-'+(Math.random()*18).toFixed(1)+'s;--s:'+(season.fx==='snow'?(4+Math.random()*5):(7+Math.random()*7)).toFixed(1)+'px"></button>';
+  }
+  box.innerHTML = html;
+}
+const FX_LINES = {
+  leaf:  ['拾起一片落叶。管理处对此表示赞许。','又一片。扫净率仍控制在九成以内，很克制。','落叶属于自然循环，拾一片少一片，与政策并不冲突。'],
+  snow:  ['拾起一片落雪。它此刻正在你指尖重新循环。','雪量台账 +1。初雪不扫是惯例，你也没有扫。','拾雪计数上升，体面值不受影响，心情酌情加分。'],
+  petal: ['拾起一瓣落英。花期台账已同步，无需报备。','落英不是垃圾，是春天寄出的信。'],
+  firefly:['惊起一点流萤。请轻拿轻放，它还要赶夜班。','流萤计数 +1。夜班巡查多了一个同伴。']
+};
+
+/* ---------- 事件：统一委托 ---------- */
+document.addEventListener('click', async e=>{
+  const t = e.target.closest('[data-act]');
+  if(!t) return;
+  const act = t.dataset.act, id = t.dataset.id;
+  const w = WORK_ORDERS.find(x=>x.id===id);
+
+  switch(act){
+    case 'tab':
+      state.tab = t.dataset.tab; openDetail = null; saveState(); rehab();
+      window.scrollTo({ top:0, behavior:'smooth' });
+      break;
+    case 'filter':
+      state.filter = t.dataset.filter; saveState(); rehab();
+      break;
+    case 'tick-prev':
+      noticeIdx = (noticeIdx - 1 + TICKER.length) % TICKER.length; rehab();
+      break;
+    case 'tick-next':
+      noticeIdx = (noticeIdx + 1) % TICKER.length; rehab();
+      break;
+    case 'detail':
+      openDetail = openDetail === id ? null : id; renderList();
+      break;
+    case 'thumb':
+      if(w) showToast('取证影像，不提供放大浏览 · ' + w.imgNote);
+      break;
+    case 'accept':
+      if(!w) break;
+      state.status[id] = 'doing'; pushLog('接单处置 ' + dispNo(w) + '，状态转为处置中。');
+      showToast('已接单：' + dispNo(w) + ' → 处置中'); rehab();
+      break;
+    case 'finish':
+      if(!w) break;
+      state.status[id] = 'done'; pushLog('结案归档 ' + dispNo(w) + '，体面权重 +' + w.weight + '。');
+      extra.doneCount = (extra.doneCount || 0) + 1; saveExtra();
+      stampFx = id;
+      showToast('落章 · 已结案 · 体面值 ' + dignity() + ' 分');
+      rehab();
+      if(dignity() >= 90 && !dignityFx){
+        dignityFx = true;
+        setTimeout(()=>showToast('体面值已达考核线 90 分。恭喜，但请保持克制，不要声张。'), 2800);
+      }
+      setTimeout(()=>{ stampFx = null; }, 1200);
+      break;
+    case 'return':
+      if(!w) break;
+      state.status[id] = 'pending'; pushLog('退回 ' + dispNo(w) + ' 至待处置队列。');
+      showToast('已退回待办'); rehab();
+      break;
+    case 'reopen':
+      if(!w) break;
+      state.status[id] = 'pending'; pushLog('撤销 ' + dispNo(w) + ' 的结案，重新列入待处置。');
+      extra.doneCount = Math.max(0, (extra.doneCount||0) - 1); saveExtra();
+      showToast('已撤销结案'); rehab();
+      break;
+    case 'reset-open':  confirmReset = true; renderModal(); break;
+    case 'signout':
+      try{ localStorage.removeItem(DUTY_KEY); }catch(e){}
+      document.getElementById('gardenerId').value = '';
+      openGate();
+      showToast('已签退，返回值班登记');
+      break;
+    case 'reset-cancel':
+      if(e.target.closest('.modal') && t.classList.contains('modal-mask')) break;
+      confirmReset = false; renderModal(); break;
+    case 'reset-confirm':
+      state = { status:{}, log:[{ t:hhmm(), text:'本班进度已重置，重新派发 10 张工单。' }], tab:'orders', filter:'all' };
+      try{ localStorage.removeItem(STORE_KEY); }catch(err){}
+      saveState(); confirmReset = false; query=''; prio='all'; openDetail=null;
+      rehab(); showToast('已重置本班进度'); break;
+    case 'print': printHandover(); break;
+    case 'card-open': openPostcard(); break;
+    case 'card-close':
+      if(e.target.closest('.modal') && t.classList.contains('modal-mask')) break;
+      cardModalOpen = false; renderModal(); break;
+
+    /* 园林问签 */
+    case 'divine-draw':{
+      const d = divineData();
+      if(d.drawn >= 3) break;
+      const pool = GARDEN_CARDS.filter(c=>!d.slots.some(s=>s && s.n===c.n));
+      const pick = pool[Math.floor(Math.random()*pool.length)];
+      d.slots[d.drawn] = { n:pick.n, rev: Math.random() < 0.5 };
+      d.drawn++;
+      if(d.drawn === 3) saveDivine();
+      rehab();
+      break;
+    }
+    case 'divine-redraw':
+      divine = { slots:[null,null,null], drawn:0, question:'', reading:'', busy:false };
+      if(extra.divine){ delete extra.divine; saveExtra(); }
+      rehab();
+      break;
+    case 'divine-ai':    divineRead(true); break;
+    case 'divine-local': divineRead(false); break;
+
+    /* 值日簿 */
+    case 'gate-roll': document.getElementById('gardenerId').value = rollId(); break;
+    case 'gate-start': startDuty(); break;
+
+    /* 季节粒子 */
+    case 'fx-pick':{
+      extra.leaves = (extra.leaves || 0) + 1; saveExtra();
+      const season = seasonNow();
+      const lines = FX_LINES[season.fx] || FX_LINES.leaf;
+      if(extra.leaves % 5 === 0) showToast('已拾起 ' + season.fxLabel + ' × ' + extra.leaves + ' · ' + lines[extra.leaves % lines.length]);
+      else if(extra.leaves === 20) showToast('拾满 20 ' + season.fxLabel + '，管理处授予「本周苔藓之友」称号（无奖品，无证书）');
+      const cell = document.getElementById('fx-count');
+      if(cell) cell.textContent = extra.leaves;
+      break;
+    }
+
+    /* 今日研习 */
+    case 'qian-next': qianOffset++; rehab(); break;
+    case 'qian-collect':{
+      const i = Number(t.dataset.i);
+      const pos = extra.collection.findIndex(x=>x.i===i);
+      if(pos >= 0){ extra.collection.splice(pos,1); showToast('已从杂录移出'); }
+      else{ extra.collection.push({ i, date: todayStr }); showToast('已收进杂录 · ' + KNOWLEDGE[i].t); }
+      saveExtra(); rehab();
+      break;
+    }
+    case 'jil-remove':{
+      const i = Number(t.dataset.i);
+      const pos = extra.collection.findIndex(x=>x.i===i);
+      if(pos >= 0) extra.collection.splice(pos,1);
+      saveExtra(); rehab(); showToast('已从杂录移出');
+      break;
+    }
+
+    /* AI 设置 */
+    case 'ai-open':{
+      if(!aiDraft){
+        const init = Object.assign({ provider:'deepseek', base:'', key:'', model:'' }, (extra.ai || {}));
+        // 首次打开按所选服务商预填 Base URL 与默认模型，用户只需填 Key
+        const pv = AI_PROVIDERS[init.provider];
+        if(!init.base) init.base = pv.base;
+        if(!init.model && init.provider !== 'custom') init.model = pv.models[0] || '';
+        aiDraft = init;
+      }else if(extra.ai && !aiDraft.touched){
+        aiDraft = Object.assign({}, extra.ai);
+      }
+      aiModalOpen = true; renderModal();
+      break;
+    }
+    case 'ai-close':
+      if(e.target.closest('.modal') && t.classList.contains('modal-mask')) break;
+      aiModalOpen = false; aiTesting = false; renderModal();
+      break;
+    case 'ai-save':{
+      collectAiDraft();
+      if(!aiDraft.base || !aiDraft.key || !aiDraft.model){ showToast('Base URL、API Key 与模型均不能为空'); break; }
+      extra.ai = Object.assign({}, aiDraft); saveExtra();
+      aiModalOpen = false; renderModal();
+      showToast('AI 参谋已就位 · ' + AI_PROVIDERS[extra.ai.provider].name + ' · ' + extra.ai.model);
+      rehab();
+      break;
+    }
+    case 'ai-test':{
+      collectAiDraft();
+      if(!aiDraft.base || !aiDraft.key || !aiDraft.model){ showToast('请先填齐 Base URL / Key / 模型再测试'); break; }
+      extra.ai = Object.assign({}, aiDraft); saveExtra();
+      aiTesting = true; renderModal();
+      try{
+        await aiChat([{ role:'user', content:'收到请回复两个字：连通' }], 24);
+        showToast('连通成功 · 模型 ' + extra.ai.model + ' 已到岗');
+      }catch(err){
+        showToast('连通失败：' + err.message + '（检查地址 / Key / 模型名，或浏览器网络）');
+      }
+      aiTesting = false; renderModal();
+      break;
+    }
+    case 'ai-generate':{
+      if(aiGenBusy) break;
+      if(!aiReady()){ showToast('请先在 ⚙ 中配置 AI 参谋'); break; }
+      aiGenBusy = true; renderList();
+      try{
+        await generateTasksByAI();
+        showToast('AI 参谋已派发今日研习任务 × ' + todayTasks().items.length);
+        state.tab = 'study'; saveState(); rehab();
+      }catch(err){
+        showToast('AI 派发失败：' + err.message + ' · 本地任务库继续生效');
+      }
+      aiGenBusy = false; renderList();
+      break;
+    }
+  }
+});
+function collectAiDraft(){
+  const g = id => { const el = document.getElementById(id); return el ? el.value.trim() : undefined; };
+  const prov = g('ai-provider');
+  if(prov !== undefined) aiDraft.provider = prov;
+  if(aiDraft.provider === 'custom'){
+    const b = g('ai-base'); if(b !== undefined) aiDraft.base = b;
+  }else{
+    aiDraft.base = AI_PROVIDERS[aiDraft.provider].base;
+  }
+  const k = g('ai-key'); if(k !== undefined) aiDraft.key = k;
+  const m = g('ai-model'); if(m !== undefined) aiDraft.model = m;
+  aiDraft.touched = true;
+}
+/* 弹层内输入不重绘，直接更新草稿 */
+document.addEventListener('input', e=>{
+  if(e.target.id === 'search'){ query = e.target.value.trim(); renderList(); }
+  if(e.target.id === 'divine-q'){ divineData().question = e.target.value; }
+});
+document.addEventListener('change', e=>{
+  if(e.target.id === 'prio'){ prio = e.target.value; renderList(); }
+  if(e.target.id === 'ai-provider'){
+    const p = AI_PROVIDERS[e.target.value];
+    aiDraft.provider = e.target.value;
+    aiDraft.base = p.base;
+    aiDraft.model = p.models[0] || '';
+    const base = document.getElementById('ai-base'), model = document.getElementById('ai-model');
+    if(base) base.value = aiDraft.base;
+    if(model) model.value = aiDraft.model;
+    renderModal();
+  }
+  if(e.target.dataset && e.target.dataset.act === 'task-toggle'){
+    toggleTask(Number(e.target.dataset.n));
+    renderList();
+    if(state.tab !== 'study'){
+      const done = taskProgress();
+      if(done === 10) showToast('今日研习 10 / 10 全部完成。碎片时间的体面，也是体面。');
+    }
+  }
+});
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape'){
+    if(cardModalOpen){ cardModalOpen = false; renderModal(); }
+    else if(aiModalOpen){ aiModalOpen = false; aiTesting = false; renderModal(); }
+    else if(confirmReset){ confirmReset = false; renderModal(); }
+  }
+  if(e.key === 'Enter' && !gateEl.classList.contains('gate-off') && e.target.id === 'gardenerId') startDuty();
+});
+/* 点弹层遮罩关闭 */
+modalRoot.addEventListener('click', e=>{
+  if(e.target.classList.contains('modal-mask')){
+    if(cardModalOpen){ cardModalOpen = false; renderModal(); }
+    else if(aiModalOpen){ aiModalOpen = false; aiTesting=false; renderModal(); }
+    else if(confirmReset){ confirmReset = false; renderModal(); }
+  }
+});
+
+/* ---------- 启动 ---------- */
+initGate();
+if(isRegistered()) markToday();  // 已登记者按日打卡；未登记不计数，登记时再补
+startFx();
+rehab();
+</script>
+</body>
+</html>
